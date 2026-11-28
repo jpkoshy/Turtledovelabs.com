@@ -8,9 +8,11 @@ import logo from '@/assets/logo.svg';
 
 export const NAV_LINKS = [
   { href: '/#thesis', label: 'Thesis' },
+  { href: '/#industries', label: 'Industries' },
   { href: '/#capabilities', label: 'Platform' },
   { href: '/#how-it-works', label: 'How It Works' },
   { href: '/architecture', label: 'Architecture' },
+  { href: '/resources', label: 'Resources' },
 ];
 
 export function NavLink({ href, label, className, onClick }: { href: string; label: string; className?: string; onClick?: () => void }) {
@@ -53,7 +55,7 @@ export default function Navbar() {
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-8 font-mono text-sm" aria-label="Primary">
+        <nav className="hidden xl:flex items-center gap-8 whitespace-nowrap font-mono text-sm" aria-label="Primary">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}
@@ -69,7 +71,7 @@ export default function Navbar() {
           </Button>
           <button
             type="button"
-            className="lg:hidden p-2 text-muted-foreground hover:text-primary transition-colors"
+            className="xl:hidden p-2 text-muted-foreground hover:text-primary transition-colors"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
@@ -80,7 +82,7 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <nav className="lg:hidden container mx-auto px-6 md:px-12 pt-4 flex flex-col font-mono text-sm" aria-label="Mobile">
+        <nav className="xl:hidden container mx-auto px-6 md:px-12 pt-4 flex flex-col font-mono text-sm" aria-label="Mobile">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}

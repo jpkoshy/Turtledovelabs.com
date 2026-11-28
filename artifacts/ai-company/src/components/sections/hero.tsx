@@ -32,7 +32,7 @@ export default function Hero() {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 mb-8 border border-primary/30 bg-primary/5">
               <div className="w-2 h-2 bg-primary rounded-full animate-pulse shadow-[0_0_8px_rgba(0,255,255,0.8)]" />
-              <span className="font-mono text-xs text-primary uppercase tracking-widest">System v4.2 Online</span>
+              <span className="font-mono text-xs text-primary uppercase tracking-widest">Private AI for Regulated Industries</span>
             </div>
           </motion.div>
 
