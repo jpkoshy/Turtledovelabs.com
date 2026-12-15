@@ -11,6 +11,7 @@ export const NAV_LINKS = [
   { href: '/#capabilities', label: 'Platform' },
   { href: '/#how-it-works', label: 'How It Works' },
   { href: '/architecture', label: 'Architecture' },
+  { href: '/marketplace', label: 'Marketplace' },
 ];
 
 export function NavLink({ href, label, className, onClick }: { href: string; label: string; className?: string; onClick?: () => void }) {
