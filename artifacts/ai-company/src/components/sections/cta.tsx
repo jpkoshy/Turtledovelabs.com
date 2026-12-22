@@ -6,7 +6,7 @@ import { useContact } from '@/components/contact-provider';
 export default function CTA() {
   const openContact = useContact();
   return (
-    <section className="py-32 relative border-t border-border bg-card overflow-hidden">
+    <section className="py-12 relative border-t border-border bg-card overflow-hidden">
       {/* Abstract glowing background effect */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/20 blur-[150px] rounded-full pointer-events-none opacity-50" />
       
@@ -17,7 +17,7 @@ export default function CTA() {
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="border border-border bg-background/50 backdrop-blur-sm p-12 md:p-20 relative glow-border"
+            className="border border-border bg-background/50 backdrop-blur-sm p-5 md:p-12 relative glow-border"
           >
             <div className="absolute top-0 left-0 w-4 h-4 border-t border-l border-primary" />
             <div className="absolute top-0 right-0 w-4 h-4 border-t border-r border-primary" />
@@ -37,8 +37,8 @@ export default function CTA() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button size="lg" className="w-full sm:w-auto min-w-[260px]" onClick={() => openContact('closing_cta')}>
-                Book an Architecture Review →
+              <Button size="lg" className="w-full sm:w-auto px-3" onClick={() => openContact('closing_cta')}>
+                Book a review →
               </Button>
             </div>
           </motion.div>

@@ -12,7 +12,7 @@ const steps: FlowStep[] = [
 
 export default function WorkedExample() {
   return (
-    <section id="example" className="py-24 relative border-t border-border bg-background">
+    <section id="example" className="py-14 relative border-t border-border bg-background">
       <div className="container mx-auto px-6 md:px-12">
         <SectionHeading kicker="In Practice" title="One supplier document," accent="start to finish." />
         <FlowDiagram steps={steps} legend={{ system: 'System step', human: 'Human step' }} />

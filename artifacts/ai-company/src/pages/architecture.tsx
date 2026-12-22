@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouteMeta } from '@/lib/page-meta';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Link, useSearch } from 'wouter';
 import { ArrowLeft, X, Zap, Database, Brain, Network, Cpu, GitBranch, Shield, BarChart3, Radio, FileCode, Globe, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -305,6 +305,7 @@ const NODE_IDS = new Set(NODES.map(n => n.id));
 /* ─── Component ─────────────────────────────────────────────────────────── */
 
 export default function Architecture() {
+  const reduceMotion = useReducedMotion();
   const search = useSearch();
   const openContact = useContact();
   const [selected, setSelected] = useState<NodeId | null>(() => {
@@ -343,14 +344,17 @@ export default function Architecture() {
             </Link>
           </div>
 
-          <div className="text-center">
+          <div className="hidden sm:block text-center">
             <p className="font-mono text-xs text-primary uppercase tracking-widest">Reference Architecture</p>
-            <p className="font-mono text-[10px] text-muted-foreground mt-0.5">End-to-end intelligence stack</p>
+            <p className="font-mono text-[10px] text-muted-foreground mt-0.5">Explore five layers</p>
           </div>
 
+          <div className="flex gap-4 items-center">
+          <a className="text-sm hover:text-primary" href={`${import.meta.env.BASE_URL}marketplace#pricing`}>Pricing</a>
           <Button size="sm" onClick={() => openContact('architecture_header')}>
             Talk to Us
           </Button>
+          </div>
         </div>
       </header>
 
@@ -360,7 +364,7 @@ export default function Architecture() {
 
           {/* Header */}
           <motion.div
-            className="text-center mb-16"
+            className="text-center mb-8"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
@@ -369,7 +373,7 @@ export default function Architecture() {
               The <span className="text-gradient-primary">Intelligence Stack</span>
             </h1>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              Five layers. One sovereign system. This is the reference design we adapt for each engagement — most pilots use only a few of these components. Click any one to inspect its role.
+              Select a component to see its role and connections.
             </p>
           </motion.div>
 
@@ -487,8 +491,8 @@ export default function Architecture() {
                     <div className="flex justify-center py-1">
                       <motion.div
                         className="flex flex-col items-center gap-0.5"
-                        animate={{ opacity: [0.4, 1, 0.4] }}
-                        transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut', delay: layerIdx * 0.4 }}
+                        animate={{ opacity: reduceMotion ? 1 : [0.4, 1, 0.4] }}
+                        transition={{ repeat: reduceMotion ? 0 : 1, duration: 2, ease: 'easeInOut', delay: layerIdx * 0.4 }}
                       >
                         {[0, 1, 2].map(i => (
                           <div
@@ -525,20 +529,20 @@ export default function Architecture() {
           </motion.div>
 
           {/* Next step */}
-          <div className="mt-20 border border-border bg-card/60 p-8 md:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="mt-12 border border-border bg-card/60 p-5 md:p-9 flex flex-col xl:flex-row md:items-center justify-between gap-8">
             <div className="max-w-xl">
               <p className="font-mono text-primary text-xs uppercase tracking-widest mb-3">Next step</p>
-              <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">Which of these does your use case need?</h2>
+              <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">Which layers do you need?</h2>
               <p className="font-mono text-sm text-muted-foreground leading-relaxed">
-                A no-cost architecture review maps your workflow onto this stack and scopes the smallest pilot that proves it.
+                Map your workflow in a free review.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Button size="lg" onClick={() => openContact('architecture_footer')}>
-                Book an Architecture Review →
+                Book a review →
               </Button>
               <Button variant="outline" size="lg" asChild>
-                <Link href="/#how-it-works">How engagements work</Link>
+                <Link href="/#how-it-works">How it works</Link>
               </Button>
             </div>
           </div>
