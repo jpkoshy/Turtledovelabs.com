@@ -3,11 +3,9 @@ import Footer from '@/components/layout/footer';
 import Hero from '@/components/sections/hero';
 import Thesis from '@/components/sections/thesis';
 import Capabilities from '@/components/sections/capabilities';
-import CustomModels from '@/components/sections/custom-models';
-import DataIntelligence from '@/components/sections/data-intelligence';
-import AutonomousAgents from '@/components/sections/autonomous-agents';
-import Metrics from '@/components/sections/metrics';
 import CTA from '@/components/sections/cta';
+import WorkedExample from '@/components/sections/worked-example';
+import Industries from '@/components/sections/industries';
 import HowItWorks from '@/components/sections/how-it-works';
 import MarketContext from '@/components/sections/market-context';
 
@@ -20,11 +18,9 @@ export default function Home() {
         <Thesis />
         <MarketContext />
         <Capabilities />
-        <CustomModels />
-        <DataIntelligence />
-        <AutonomousAgents />
+        <WorkedExample />
+        <Industries />
         <HowItWorks />
-        <Metrics />
         <CTA />
       </main>
       <Footer />
