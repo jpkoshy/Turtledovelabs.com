@@ -24,8 +24,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /contact:
+    post:
+      operationId: submitContact
+      summary: Send a website inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInquiry"
+      responses:
+        "200":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        "400":
+          $ref: "#/components/responses/ContactFailure"
+        "413":
+          $ref: "#/components/responses/ContactFailure"
+        "429":
+          $ref: "#/components/responses/ContactFailure"
+        "502":
+          $ref: "#/components/responses/ContactFailure"
+        "503":
+          $ref: "#/components/responses/ContactFailure"
 components:
+  responses:
+    ContactFailure:
+      description: Invalid input, request limit or delivery error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+              fields:
+                type: object
+                additionalProperties: { type: string }
   schemas:
+    ContactInquiry:
+      type: object
+      required: [name, email, message]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        company: { type: string, maxLength: 200 }
+        role: { type: string, maxLength: 200 }
+        email: { type: string, format: email, maxLength: 320 }
+        message: { type: string, minLength: 1, maxLength: 5000 }
+        website: { type: string }
     HealthStatus:
       type: object
       properties:
