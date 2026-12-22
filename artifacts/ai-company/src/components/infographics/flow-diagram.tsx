@@ -22,7 +22,7 @@ export default function FlowDiagram({ steps, direction = 'row', legend }: FlowDi
   const row = direction === 'row';
   return (
     <>
-      <ol className={cn('flex flex-col', row && 'lg:flex-row')}>
+      <ol className={cn('flow-track flex flex-col', row && 'lg:flex-row')}>
         {steps.map(({ icon: Icon, title, detail, tags, human }, i) => (
           <Fragment key={title}>
             {i > 0 && (
@@ -34,7 +34,7 @@ export default function FlowDiagram({ steps, direction = 'row', legend }: FlowDi
             <li
               className={cn(
                 'flex gap-4 border bg-card p-4 min-w-0',
-                row && 'lg:flex-1 lg:flex-col lg:p-5',
+                row && 'lg:flex-1 lg:flex-col lg:p-4 [overflow-wrap:anywhere]',
                 human ? 'border-foreground' : 'border-muted-foreground/30',
               )}
             >

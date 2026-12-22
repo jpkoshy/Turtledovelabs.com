@@ -12,6 +12,7 @@ export const NAV_LINKS = [
   { href: '/#how-it-works', label: 'How It Works' },
   { href: '/industries', label: 'Industries' },
   { href: '/marketplace', label: 'Marketplace' },
+  { href: '/marketplace#pricing', label: 'Pricing' },
   { href: '/architecture', label: 'Architecture' },
   { href: '/about', label: 'About' },
 ];
@@ -19,8 +20,8 @@ export const NAV_LINKS = [
 export function NavLink({ href, label, className, onClick }: { href: string; label: string; className?: string; onClick?: () => void }) {
   // Section anchors are plain links so the browser scrolls to them, including
   // from another route; real routes go through the client-side router.
-  if (href.startsWith('/#')) {
-    return <a href={href} className={className} onClick={onClick}>{label}</a>;
+  if (href.includes('#')) {
+    return <a href={`${import.meta.env.BASE_URL}${href.slice(1)}`} className={className} onClick={onClick}>{label}</a>;
   }
   return <Link href={href} className={className} onClick={onClick}>{label}</Link>;
 }
@@ -45,18 +46,18 @@ export default function Navbar() {
         scrolled || menuOpen ? 'bg-background/90 backdrop-blur-md border-border py-4' : 'bg-transparent py-6'
       )}
     >
-      <div className="container mx-auto px-6 md:px-12 flex items-center justify-between gap-4">
+      <div className="container mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center group shrink-0" aria-label="Turtledove Labs home">
           <img
             src={logo}
             alt="Turtledove Labs"
             width={387}
             height={96}
-            className="h-9 md:h-10 w-auto group-hover:opacity-90 transition-opacity"
+            className="h-7 sm:h-9 md:h-10 w-auto group-hover:opacity-90 transition-opacity"
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 font-mono text-sm" aria-label="Primary">
+        <nav className="hidden xl:flex items-center gap-4 xl:gap-6 font-mono text-xs xl:text-sm whitespace-nowrap" aria-label="Primary">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}
@@ -66,13 +67,13 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
           <Button size="sm" onClick={() => openContact('navbar')}>
             Talk to Us
           </Button>
           <button
             type="button"
-            className="lg:hidden p-2 text-muted-foreground hover:text-primary transition-colors"
+            className="xl:hidden p-2 text-muted-foreground hover:text-primary transition-colors"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
@@ -83,7 +84,7 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <nav className="lg:hidden container mx-auto px-6 md:px-12 pt-4 flex flex-col font-mono text-sm" aria-label="Mobile">
+        <nav className="xl:hidden container mx-auto px-6 md:px-12 pt-4 max-h-[calc(100dvh-80px)] overflow-auto flex flex-col font-mono text-sm" aria-label="Mobile">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}

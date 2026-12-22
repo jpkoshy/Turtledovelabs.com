@@ -17,12 +17,13 @@ export default function Home() {
       <Navbar />
       <main className="flex-1">
         <Hero />
+        <Industries />
         <Thesis />
-        <MarketContext />
+
         <Capabilities />
         <WorkedExample />
-        <Industries />
         <HowItWorks />
+        <MarketContext />
         <CTA />
       </main>
       <Footer />
