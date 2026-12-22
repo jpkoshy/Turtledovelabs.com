@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { usePageMeta } from '@/lib/page-meta';
+import { useRouteMeta } from '@/lib/page-meta';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useSearch } from 'wouter';
 import { ArrowLeft, X, Zap, Database, Brain, Network, Cpu, GitBranch, Shield, BarChart3, Radio, FileCode, Globe, ChevronRight } from 'lucide-react';
@@ -223,7 +223,7 @@ const NODES: ArchNode[] = [
     glow: '#1a5fff',
     detail: {
       title: 'Enterprise API Gateway',
-      description: 'OpenAPI-compliant gateway with rate limiting, key rotation, and per-tenant quota enforcement. Deployed inside your VPC or on-premise.',
+      description: 'OpenAPI-compliant gateway with rate limiting, key rotation, and per-tenant quota enforcement. Deployed inside your VPC or on-prem.',
       specs: ['REST, GraphQL, gRPC', 'mTLS + API key auth', 'Per-tenant rate limits', 'Uptime SLA set per deployment'],
       status: 'core',
     },
@@ -313,7 +313,7 @@ export default function Architecture() {
   });
   const [hovered, setHovered] = useState<NodeId | null>(null);
 
-  usePageMeta('Reference Architecture — Turtledove Labs', '/architecture');
+  useRouteMeta('/architecture');
 
   const selectedNode = NODES.find(n => n.id === selected);
   const layerGroups = [0, 1, 2, 3, 4].map(l => NODES.filter(n => n.layer === l));

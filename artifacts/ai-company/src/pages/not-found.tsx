@@ -1,10 +1,11 @@
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/layout/navbar';
-import { usePageMeta } from '@/lib/page-meta';
+import Footer from '@/components/layout/footer';
+import { usePageMeta, NOT_FOUND_META } from '@/lib/page-meta';
 
 export default function NotFound() {
-  usePageMeta('Page Not Found — Turtledove Labs', '/');
+  usePageMeta(NOT_FOUND_META);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -28,6 +29,7 @@ export default function NotFound() {
           </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

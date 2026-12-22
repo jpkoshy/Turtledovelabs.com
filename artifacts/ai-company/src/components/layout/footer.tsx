@@ -20,7 +20,7 @@ export default function Footer() {
           </div>
 
           <nav aria-label="Footer">
-            <h4 className="font-mono text-primary text-xs uppercase tracking-widest mb-5">Explore</h4>
+            <h2 className="font-mono text-primary text-xs uppercase tracking-widest mb-5">Explore</h2>
             <ul className="space-y-3 font-mono text-sm">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
@@ -31,7 +31,7 @@ export default function Footer() {
           </nav>
 
           <div className="md:text-right">
-            <h4 className="font-mono text-primary text-xs uppercase tracking-widest mb-5">Start a Conversation</h4>
+            <h2 className="font-mono text-primary text-xs uppercase tracking-widest mb-5">Start a Conversation</h2>
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-xl md:text-2xl font-bold hover:text-primary transition-colors break-all">
               {CONTACT_EMAIL}
             </a>

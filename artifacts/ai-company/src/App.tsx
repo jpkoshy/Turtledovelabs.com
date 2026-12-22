@@ -7,6 +7,9 @@ import NotFound from '@/pages/not-found';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import Home from '@/pages/home';
 import Architecture from '@/pages/architecture';
+import About from '@/pages/about';
+import Industries from '@/pages/industries';
+import Marketplace from '@/pages/marketplace';
 import { ContactProvider } from '@/components/contact-provider';
 
 const queryClient = new QueryClient();
@@ -30,6 +33,9 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/architecture" component={Architecture} />
+        <Route path="/about" component={About} />
+        <Route path="/industries" component={Industries} />
+        <Route path="/marketplace" component={Marketplace} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>

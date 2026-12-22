@@ -10,7 +10,10 @@ export const NAV_LINKS = [
   { href: '/#thesis', label: 'Thesis' },
   { href: '/#capabilities', label: 'Platform' },
   { href: '/#how-it-works', label: 'How It Works' },
+  { href: '/industries', label: 'Industries' },
+  { href: '/marketplace', label: 'Marketplace' },
   { href: '/architecture', label: 'Architecture' },
+  { href: '/about', label: 'About' },
 ];
 
 export function NavLink({ href, label, className, onClick }: { href: string; label: string; className?: string; onClick?: () => void }) {
@@ -53,7 +56,7 @@ export default function Navbar() {
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-8 font-mono text-sm" aria-label="Primary">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 font-mono text-sm" aria-label="Primary">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}
