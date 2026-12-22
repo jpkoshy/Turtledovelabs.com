@@ -7,6 +7,7 @@ import FlowDiagram, { type FlowStep } from '@/components/infographics/flow-diagr
 import { trackEvent } from '@/lib/analytics';
 import { SITE_CONFIG } from '@/lib/site-config';
 import heroBg from '../../../attached_assets/generated_images/hero-bg.jpg';
+import heroBgWebp from '../../../attached_assets/generated_images/hero-bg.webp';
 
 const steps: FlowStep[] = [
   { icon: Files, title: 'Your records', tags: ['work orders', 'claims', 'batch records', 'RFIs'] },
@@ -21,7 +22,19 @@ export default function Hero() {
   return (
     <section className="relative min-h-[100dvh] flex items-center pt-32 pb-20 overflow-hidden">
       <div className="absolute inset-0 z-0">
-        <img src={heroBg} alt="" className="w-full h-full object-cover opacity-40" />
+        <picture>
+          <source srcSet={heroBgWebp} type="image/webp" />
+          <img
+            src={heroBg}
+            alt=""
+            width={1024}
+            height={1024}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="w-full h-full object-cover opacity-40"
+          />
+        </picture>
         <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/90 to-background" />
         <div className="absolute inset-0 bg-electric-grid opacity-30 mix-blend-overlay" />
       </div>

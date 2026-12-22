@@ -1,0 +1,39 @@
+{
+  "siteUrl": "https://www.turtledovelabs.com",
+  "siteName": "Turtledove Labs",
+  "ogImage": "https://www.turtledovelabs.com/og-image.png",
+  "ogImageAlt": "Turtledove Labs — custom AI infrastructure, deployed inside your own environment",
+  "routes": [
+    {
+      "path": "/",
+      "title": "Turtledove Labs | Custom AI Infrastructure for the Enterprise",
+      "description": "Turtledove Labs designs and deploys custom-trained AI models and autonomous agents inside your own infrastructure, with people approving what matters."
+    },
+    {
+      "path": "/about",
+      "title": "About | Turtledove Labs",
+      "description": "Turtledove Labs, shaped by University of Waterloo alumni, builds private AI systems from the data and workflows businesses already run, across 15 sectors, with people accountable for what matters."
+    },
+    {
+      "path": "/architecture",
+      "title": "Reference Architecture | Turtledove Labs",
+      "description": "Explore the five layers of our reference AI architecture and how they fit your workflow."
+    },
+    {
+      "path": "/industries",
+      "title": "Industries | Turtledove Labs",
+      "description": "Illustrative private AI workflows for 15 sectors: source systems, bounded pilots, and the decisions that stay with people."
+    },
+    {
+      "path": "/marketplace",
+      "title": "Workflow Marketplace | Turtledove Labs",
+      "description": "Browse illustrative private AI workflow blueprints across 15 industries, filter by sector or workflow type, and shortlist workflows for an architecture review."
+    }
+  ],
+  "notFound": {
+    "path": "",
+    "title": "Page Not Found | Turtledove Labs",
+    "description": "This page could not be found.",
+    "robots": "noindex, nofollow"
+  }
+}

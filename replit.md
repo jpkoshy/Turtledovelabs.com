@@ -1,6 +1,6 @@
 # Turtledove Labs — turtledovelabs.com
 
-Marketing site for Turtledove Labs: custom AI models and agent systems deployed inside the client's own infrastructure. Static React/Vite app in `artifacts/ai-company`, deployed to GitHub Pages from `main` by `.github/workflows/pages.yml`.
+Marketing site for Turtledove Labs: custom AI models and agent systems deployed inside the client's own infrastructure. React/Vite app in `artifacts/ai-company`. Production on Replit is served by `artifacts/ai-company/server.mjs` (compression, cache headers, security headers, route HTML, HTTP 404). GitHub Pages still publishes the static `dist/public` build from `main`.
 
 ## Run & Operate
 
@@ -25,7 +25,7 @@ Marketing site for Turtledove Labs: custom AI models and agent systems deployed 
 - Site: `artifacts/ai-company` — pages in `src/pages`, home sections in `src/components/sections`
 - Contact email and mailto builder: `src/lib/contact.ts`; every CTA opens the shared modal via `useContact()` (`src/components/contact-provider.tsx`)
 - Brand: `src/assets/logo.svg` and `public/favicon.svg` come from the logo set in the `jpkoshy/Biz-AI-Content` repo (`turtledovelabs-logo/`)
-- SEO: `index.html` (meta, Open Graph, JSON-LD), `public/sitemap.xml`, `public/robots.txt`, per-route title/canonical via `src/lib/page-meta.ts`
+- SEO: `src/data/page-meta.json` is the source for titles and descriptions. `scripts/prerender-meta.mjs` writes per-route HTML after the Vite build. Client updates the same tags in `src/lib/page-meta.ts`.
 
 ## Architecture decisions
 
@@ -41,7 +41,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-- The site is static, so the contact form hands off to the visitor's email client (pre-filled mailto); there is no backend submission.
+- The contact form hands off to the visitor's email client (pre-filled mailto); there is no backend submission.
+- Replit static hosting cannot set cache or security headers, compress responses, or return HTTP 404 for unknown paths. Keep production on `server.mjs`.
 - `trackEvent` calls Umami, but no Umami script is loaded in `index.html` yet, so events are currently dropped.
 - Add new routes to `public/sitemap.xml`.
 
