@@ -29,11 +29,11 @@ export default function CTA() {
             </div>
 
             <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-6">
-              Let's <span className="text-gradient">Architect It.</span>
+              Bring <span className="text-gradient">one workflow.</span>
             </h2>
             
             <p className="text-muted-foreground font-mono leading-relaxed mb-10 max-w-xl mx-auto">
-              We take on a small number of engagements at a time so each one gets real attention. Start with a no-cost architecture review to see if there's a fit.
+              We will tell you plainly whether a pilot makes sense.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

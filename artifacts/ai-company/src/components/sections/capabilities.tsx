@@ -1,103 +1,74 @@
-import { motion } from 'framer-motion';
+import { Activity, BrainCircuit, ChevronDown, Plug, Search, Workflow } from 'lucide-react';
 import { Link } from 'wouter';
-import { Database, BrainCircuit, Activity, Network, Key, TerminalSquare } from 'lucide-react';
+import BoundaryBox from '@/components/infographics/boundary-box';
+import SectionHeading from '@/components/infographics/section-heading';
 
-const capabilities = [
+// Listed top to bottom, so the client's own systems sit at the base of the stack.
+const layers = [
   {
-    icon: BrainCircuit,
-    title: "Custom LLM Training",
-    description: "Fine-tuning and full-parameter training of open-source models tailored to your industry's taxonomy and workflows.",
-    node: "training",
-    practice: "Your model learns your internal terminology, product catalog, and edge cases instead of guessing at them."
-  },
-  {
-    icon: Database,
-    title: "Vector Infrastructure",
-    description: "Enterprise-grade RAG pipelines with semantic caching, hybrid search, and sub-millisecond retrieval latency.",
-    node: "vectorstore",
-    practice: "Your team or agents can ask a natural-language question and get an answer sourced from your actual documents, not the model's training data."
-  },
-  {
-    icon: Network,
-    title: "Multi-Agent Systems",
-    description: "Orchestrating swarms of specialized agents to handle complex, asynchronous tasks across your organization.",
-    node: "agents",
-    practice: "A multi-step process — such as intake, validation, and routing — runs end to end without a person babysitting each handoff."
+    icon: Workflow,
+    title: 'Agents',
+    summary: 'Do the steps, then ask for approval',
+    practice: 'Supplier documents are read, checked against the ERP and queued for a person, instead of re-keyed by hand.',
+    node: 'agents',
   },
   {
     icon: Activity,
-    title: "Predictive Intelligence",
-    description: "Time-series forecasting and anomaly detection running at the edge for real-time operational insights.",
-    node: "streams",
-    practice: "You get a flag before a metric breaks its normal range, not a report explaining it after the fact."
+    title: 'Forecasts',
+    summary: 'Flag exceptions for review',
+    practice: 'An exceptions list for the morning shift, designed to surface issues earlier; whether it does is measured in the pilot.',
+    node: 'streams',
   },
   {
-    icon: Key,
-    title: "Air-Gapped Deployment",
-    description: "Zero-trust environments. Models deployed securely on-premise or within isolated cloud enclaves.",
-    node: "safety",
-    practice: "Your data never crosses into a third-party API — the model runs where your data already lives."
+    icon: BrainCircuit,
+    title: 'Models',
+    summary: 'Learn your terms, codes and formats',
+    practice: 'A model that reads your part numbers, policy codes or lot IDs the way your staff do, evaluated against your own examples.',
+    node: 'training',
   },
   {
-    icon: TerminalSquare,
-    title: "API-First Architecture",
-    description: "Headless intelligence. Integrate our capabilities directly into your existing software stack with comprehensive REST/gRPC endpoints.",
-    node: "api",
-    practice: "This plugs into the tools your team already uses instead of asking them to learn a new interface."
-  }
+    icon: Search,
+    title: 'Search',
+    summary: 'Finds the right record and cites the page',
+    practice: "A planner asks for an asset's last three failures; an adjuster asks what a policy covers. Each answer points to the source page.",
+    node: 'vectorstore',
+  },
+  {
+    icon: Plug,
+    title: 'Your systems',
+    summary: 'Connects by API to your ERP, CMMS or case tool',
+    practice: 'Results show up where your team already works, rather than in yet another tool to learn.',
+    node: 'api',
+  },
 ];
 
 export default function Capabilities() {
   return (
-    <section id="capabilities" className="py-32 relative border-t border-border bg-background/50">
+    <section id="capabilities" className="py-24 relative border-t border-border bg-background/50">
       <div className="container mx-auto px-6 md:px-12">
-        <div className="mb-20">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <h2 className="font-mono text-primary text-xs uppercase tracking-widest mb-6">Platform Architecture</h2>
-            <h3 className="text-4xl md:text-5xl font-bold tracking-tight">
-              Full-Stack <span className="text-gradient">Intelligence.</span>
-            </h3>
-          </motion.div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {capabilities.map((cap, i) => {
-            const Icon = cap.icon;
-            return (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group p-8 border border-border bg-card hover:bg-card/50 transition-colors glow-border flex flex-col relative"
-              >
-                <div className="mb-6 w-12 h-12 flex items-center justify-center bg-background border border-border group-hover:border-primary/50 transition-colors">
-                  <Icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+        <SectionHeading kicker="Platform" title="Building blocks," accent="assembled per operation." />
+        <BoundaryBox label="VPC, on-prem or air-gapped">
+          <div className="grid gap-2">
+            {layers.map(({ icon: Icon, title, summary, practice, node }) => (
+              <details key={node} className="group border border-border bg-card open:border-primary/50">
+                <summary className="flex cursor-pointer list-none items-center gap-4 p-4 hover:bg-secondary/40 [&::-webkit-details-marker]:hidden">
+                  <Icon aria-hidden="true" className="w-6 h-6 shrink-0 text-primary" />
+                  <span className="grid flex-1 gap-1 md:grid-cols-[13rem_1fr] md:items-center">
+                    <span className="text-lg font-semibold">{title}</span>
+                    <span className="font-mono text-sm text-muted-foreground">{summary}</span>
+                  </span>
+                  <ChevronDown aria-hidden="true" className="w-4 h-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="px-4 pb-5 pl-14 md:pl-[17rem] max-w-4xl">
+                  <p className="leading-relaxed">{practice}</p>
+                  <Link href={`/architecture?node=${node}`} className="mt-3 inline-block font-mono text-xs text-primary hover:underline">
+                    See {title.toLowerCase()} in the architecture →
+                  </Link>
                 </div>
-                <h4 className="text-xl font-bold mb-4">{cap.title}</h4>
-                <p className="text-muted-foreground font-mono text-sm leading-relaxed flex-1">
-                  {cap.description}
-                </p>
-                <p className="mt-5 border-l border-primary/40 pl-4 text-foreground/80 font-mono text-xs leading-relaxed">
-                  <span className="text-primary">In practice:</span> {cap.practice}
-                </p>
-                
-                <Link
-                  href={`/architecture?node=${cap.node}`}
-                  className="mt-8 inline-flex items-center text-xs font-mono text-primary/70 group-hover:text-primary transition-colors uppercase tracking-widest after:absolute after:inset-0"
-                >
-                  See it in the architecture <span className="ml-2 group-hover:translate-x-1 transition-transform">→</span>
-                </Link>
-              </motion.div>
-            )
-          })}
-        </div>
+              </details>
+            ))}
+          </div>
+        </BoundaryBox>
       </div>
     </section>
   );
