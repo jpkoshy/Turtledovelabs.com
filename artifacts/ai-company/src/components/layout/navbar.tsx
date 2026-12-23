@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useContact } from '@/components/contact-provider';
+import { hasSocialLinks, SocialLinks } from '@/components/layout/social-links';
 import logo from '@/assets/logo.svg';
 
 export const NAV_LINKS = [
@@ -67,6 +68,7 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <SocialLinks className="hidden lg:flex -mr-1" />
           <Button size="sm" onClick={() => openContact('navbar')}>
             Talk to Us
           </Button>
@@ -92,6 +94,11 @@ export default function Navbar() {
               className="py-3 border-t border-border text-muted-foreground hover:text-primary uppercase tracking-widest"
             />
           ))}
+          {hasSocialLinks() && (
+            <div className="py-3 border-t border-border">
+              <SocialLinks className="-ml-2" />
+            </div>
+          )}
         </nav>
       )}
     </header>
