@@ -6,6 +6,7 @@ import {
   type IRouter,
   type ErrorRequestHandler,
 } from "express";
+import { ReplitConnectors } from "@replit/connectors-sdk";
 import { Resend } from "resend";
 import { SubmitContactBody, SubmitContactResponse } from "@workspace/api-zod";
 
@@ -94,39 +95,63 @@ router.post(
       return;
     }
     const key = process.env.RESEND_API_KEY?.trim();
-    if (!key) {
-      res.status(503).json({
-        error:
-          "The contact form is temporarily unavailable. Please email us directly or try again later.",
-      });
-      return;
-    }
     try {
-      const { data, error } = await new Resend(key).emails.send(
-        {
-          from:
-            process.env.CONTACT_FROM_EMAIL?.trim() ||
-            "Turtledove Labs Website <onboarding@resend.dev>",
-          to:
-            process.env.CONTACT_TO_EMAIL?.trim() || "hello@turtledovelabs.com",
-          replyTo: email,
-          subject: `Website inquiry from ${name}${company ? ` (${company})` : ""}`,
-          text: [
-            `Name: ${name}`,
-            `Company: ${company || "—"}`,
-            `Email: ${email}`,
-            `Role: ${role || "—"}`,
-            `Submitted: ${new Date().toISOString()}`,
-            "",
-            "Message:",
-            message,
-          ].join("\n"),
-        },
-        { signal: AbortSignal.timeout(12000) },
-      );
-      if (!error && data?.id) {
-        res.json(accepted);
-        return;
+      const mail = {
+        from:
+          process.env.CONTACT_FROM_EMAIL?.trim() ||
+          (key
+            ? "Turtledove Labs Website <onboarding@resend.dev>"
+            : "Turtledove Labs Website <website@turtledovelabs.com>"),
+        to: process.env.CONTACT_TO_EMAIL?.trim() || "hello@turtledovelabs.com",
+        replyTo: email,
+        subject: `Website inquiry from ${name}${company ? ` (${company})` : ""}`,
+        text: [
+          `Name: ${name}`,
+          `Company: ${company || "—"}`,
+          `Email: ${email}`,
+          `Role: ${role || "—"}`,
+          `Submitted: ${new Date().toISOString()}`,
+          "",
+          "Message:",
+          message,
+        ].join("\n"),
+      };
+      const signal = AbortSignal.timeout(12000);
+      // An explicit key supports standalone deployments. Otherwise use the
+      // connected Resend account. Never retry across providers on failure.
+      if (key) {
+        const { data, error } = await new Resend(key).emails.send(mail, {
+          signal,
+        });
+        if (!error && data?.id) {
+          res.json(accepted);
+          return;
+        }
+        req.log.warn(
+          { providerCode: error?.name },
+          "Resend rejected contact email",
+        );
+      } else {
+        const { replyTo, ...payload } = mail;
+        const response = await new ReplitConnectors().proxy(
+          "resend",
+          "/emails",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...payload, reply_to: replyTo }),
+            signal,
+          },
+        );
+        const result = (await response.json()) as { id?: string; name?: string };
+        if (response.ok && typeof result?.id === "string" && result.id) {
+          res.json(accepted);
+          return;
+        }
+        req.log.warn(
+          { providerStatus: response.status, providerCode: result?.name },
+          "Resend rejected contact email",
+        );
       }
     } catch {
       // Never expose provider details or log visitor data.

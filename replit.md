@@ -41,7 +41,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-- The contact modal posts to `/api/contact` with a direct mailto fallback. Resend requires `RESEND_API_KEY`; use `CONTACT_FROM_EMAIL` on a verified domain for delivery beyond the account owner. `CONTACT_TO_EMAIL` overrides the team inbox.
+- The contact modal posts to `/api/contact` with a direct mailto fallback. The connected Resend account sends from website@turtledovelabs.com after domain verification. An explicit `RESEND_API_KEY` overrides the connection; set `CONTACT_FROM_EMAIL` to a verified sender when using that override. `CONTACT_TO_EMAIL` overrides the team inbox.
 - Replit static hosting cannot set cache or security headers, compress responses, or return HTTP 404 for unknown paths. Keep production on `server.mjs`.
 - `trackEvent` calls Umami, but no Umami script is loaded in `index.html` yet, so events are currently dropped.
 - Add new routes to `public/sitemap.xml`.
