@@ -57,24 +57,24 @@ export default function Navbar() {
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 font-mono text-sm" aria-label="Primary">
+        <nav className="hidden xl:flex items-center gap-4 2xl:gap-7 font-mono text-sm" aria-label="Primary">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}
               {...link}
-              className="text-muted-foreground hover:text-primary transition-colors uppercase tracking-widest"
+              className="text-muted-foreground hover:text-primary transition-colors uppercase tracking-widest whitespace-nowrap"
             />
           ))}
         </nav>
 
         <div className="flex items-center gap-3">
-          <SocialLinks className="hidden lg:flex -mr-1" />
+          <SocialLinks className="hidden xl:flex -mr-1" />
           <Button size="sm" onClick={() => openContact('navbar')}>
             Talk to Us
           </Button>
           <button
             type="button"
-            className="lg:hidden p-2 text-muted-foreground hover:text-primary transition-colors"
+            className="xl:hidden p-2 text-muted-foreground hover:text-primary transition-colors"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
@@ -85,7 +85,7 @@ export default function Navbar() {
       </div>
 
       {menuOpen && (
-        <nav className="lg:hidden container mx-auto px-6 md:px-12 pt-4 flex flex-col font-mono text-sm" aria-label="Mobile">
+        <nav className="xl:hidden container mx-auto px-6 md:px-12 pt-4 flex flex-col font-mono text-sm" aria-label="Mobile">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.href}

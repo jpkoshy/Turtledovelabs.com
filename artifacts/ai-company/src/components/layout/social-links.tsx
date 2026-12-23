@@ -60,7 +60,7 @@ export function SocialLinks({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Turtledove Labs on ${name}`}
-          className="p-2 text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+          className="p-1.5 text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
         >
           <Icon className={cn('w-4 h-4', iconClassName)} aria-hidden="true" />
         </a>
