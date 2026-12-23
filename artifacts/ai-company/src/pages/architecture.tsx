@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useRouteMeta } from '@/lib/page-meta';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Link, useSearch } from 'wouter';
-import { ArrowLeft, X, Zap, Database, Brain, Network, Cpu, GitBranch, Shield, BarChart3, Radio, FileCode, Globe, ChevronRight } from 'lucide-react';
+import { X, Zap, Database, Brain, Network, Cpu, GitBranch, Shield, BarChart3, Radio, FileCode, Globe, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import logo from '@/assets/logo.svg';
+import Navbar from '@/components/layout/navbar';
 import { useContact } from '@/components/contact-provider';
 import { trackEvent } from '@/lib/analytics';
 
@@ -330,33 +330,7 @@ export default function Architecture() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* ── Nav ── */}
-      <header className="fixed top-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-md border-b border-border py-4">
-        <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Button variant="ghost" size="sm" className="gap-2 font-mono text-xs text-muted-foreground hover:text-foreground" asChild>
-              <Link href="/">
-                <ArrowLeft className="w-3.5 h-3.5" /> Home
-              </Link>
-            </Button>
-            <div className="hidden md:block w-px h-5 bg-border" />
-            <Link href="/" aria-label="Turtledove Labs home" className="hidden md:block">
-              <img src={logo} alt="Turtledove Labs" width={387} height={96} className="h-8 w-auto" />
-            </Link>
-          </div>
-
-          <div className="hidden sm:block text-center">
-            <p className="font-mono text-xs text-primary uppercase tracking-widest">Reference Architecture</p>
-            <p className="font-mono text-[10px] text-muted-foreground mt-0.5">Explore five layers</p>
-          </div>
-
-          <div className="flex gap-4 items-center">
-          <a className="text-sm hover:text-primary" href={`${import.meta.env.BASE_URL}marketplace#pricing`}>Pricing</a>
-          <Button size="sm" onClick={() => openContact('architecture_header')}>
-            Talk to Us
-          </Button>
-          </div>
-        </div>
-      </header>
+      <Navbar />
 
       {/* ── Main ── */}
       <main className="flex-1 pt-24 pb-20">
