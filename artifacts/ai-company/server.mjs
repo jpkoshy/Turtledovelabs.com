@@ -16,7 +16,7 @@ if (!PORT) {
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://cloud.umami.is 'sha256-WFRMLsMGdvJeEZAYZrUympeBpc2cT0AELK1vPulFTTM='",
+  "script-src 'self' https://www.googletagmanager.com https://cloud.umami.is 'sha256-nWatOGoAdzY9XR5nsmJCPIMIw8XUwZfOxQDj56B39/g='",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com",
