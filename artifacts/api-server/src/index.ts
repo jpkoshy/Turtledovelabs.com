@@ -1,12 +1,11 @@
+import { initializeStripe } from "./stripe/client";
 import app from "./app";
 import { logger } from "./lib/logger";
 
 const rawPort = process.env["PORT"];
 
 if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
+  throw new Error("PORT environment variable is required but was not provided.");
 }
 
 const port = Number(rawPort);
@@ -23,3 +22,5 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 });
+
+void initializeStripe().catch((e) => logger.error({ reason: e.code ?? e.name }, "Stripe sync unavailable"));

@@ -1,3 +1,4 @@
+import { stripeWebhookHandler } from "./stripe/webhook";
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -16,7 +17,7 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          url: req.url?.split("?")[0]?.replace(/checkout-session\/.*/, "checkout-session/[redacted]"),
         };
       },
       res(res) {
@@ -29,6 +30,11 @@ app.use(
 );
 app.use(cors());
 
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  stripeWebhookHandler,
+);
 app.use("/api", router);
 
 export default app;

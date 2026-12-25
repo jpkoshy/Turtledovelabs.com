@@ -49,3 +49,5 @@ _Populate as you build — explicit user instructions worth remembering across s
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+
+- Marketplace checkout uses the connected Stripe account and synced CAD prices. See `STRIPE_SETUP.md` for sandbox setup and checks.

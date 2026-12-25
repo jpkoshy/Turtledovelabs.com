@@ -28,6 +28,12 @@
       "path": "/marketplace",
       "title": "Workflow Marketplace | Turtledove Labs",
       "description": "Browse illustrative private AI workflow blueprints across 15 industries, filter by sector or workflow type, and shortlist workflows for an architecture review."
+    },
+    {
+      "path": "/marketplace/checkout/success",
+      "title": "Checkout confirmed | Turtledove Labs",
+      "description": "Your Turtledove Labs marketplace subscription checkout is confirmed. Manage billing or return to the marketplace.",
+      "robots": "noindex, nofollow"
     }
   ],
   "notFound": {

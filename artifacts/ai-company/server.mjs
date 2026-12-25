@@ -16,14 +16,15 @@ if (!PORT) {
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://cloud.umami.is 'sha256-nWatOGoAdzY9XR5nsmJCPIMIw8XUwZfOxQDj56B39/g='",
+  "script-src 'self' https://www.googletagmanager.com https://cloud.umami.is https://checkout.stripe.com https://js.stripe.com https://*.js.stripe.com 'sha256-nWatOGoAdzY9XR5nsmJCPIMIw8XUwZfOxQDj56B39/g='",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com",
-  "connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
+  "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.stripe.com",
+  "connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://checkout.stripe.com https://api.stripe.com https://billing.stripe.com",
+  "frame-src https://checkout.stripe.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://billing.stripe.com",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
   "frame-ancestors 'none'",
   'upgrade-insecure-requests',
 ].join('; ');

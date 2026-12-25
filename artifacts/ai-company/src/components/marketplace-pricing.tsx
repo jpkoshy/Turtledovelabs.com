@@ -1,19 +1,27 @@
-import { ArrowRight, Check } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { mailtoHref } from '@/lib/contact';
 import { trackEvent } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
+import {
+  estimateCheckoutTotal,
+  formatCad,
+  MAX_CHECKOUT_QUANTITY,
+  MIN_CHECKOUT_QUANTITY,
+  setupFeeApplies,
+  startCheckout,
+  type BillingInterval,
+  type MarketplaceTier,
+} from '@/lib/stripe-checkout';
 
-const TIERS = [
+const TIERS: {id: MarketplaceTier; name:string; features:string[]; popular:boolean; description:string}[] = [
   {
     id: 'starter',
     features: ['Drafts and summaries', 'One ready-made agent', 'Updates and email support'],
     name: 'Starter',
-    price: 'CA$69',
-    cadence: 'per agent / month',
-    annual: 'or CA$690 per agent / year',
     popular: false,
     description:
       'For small teams that want help with one simple drafting or summarizing job. Includes one ready-made agent, a monthly usage allowance, updates to the agent, and email support. No setup fee for agents that need no configuration.',
@@ -22,9 +30,6 @@ const TIERS = [
     id: 'standard',
     features: ['Everything in Starter', 'Documents and quotes', 'Custom templates and higher usage'],
     name: 'Standard',
-    price: 'CA$149',
-    cadence: 'per agent / month',
-    annual: 'or CA$1,490 per agent / year',
     popular: true,
     description:
       'For IT consultants, MSPs and SMEs that draft documents or quotes regularly. Everything in Starter, with a larger monthly allowance and setup for your templates and formats. Setup CA$250 one-time, waived on annual plans.',
@@ -33,9 +38,6 @@ const TIERS = [
     id: 'plus',
     features: ['Everything in Standard', 'After-hours calls and texts', 'Multi-step workflows'],
     name: 'Plus',
-    price: 'CA$249',
-    cadence: 'per agent / month',
-    annual: 'or CA$2,490 per agent / year',
     popular: false,
     description:
       'For businesses that need calls and texts answered after hours, or agents that handle several steps. Everything in Standard, plus after-hours call and text handling. Setup CA$250 one-time, waived on annual plans.',
@@ -98,11 +100,38 @@ const FAQS = [
 ];
 
 export default function MarketplacePricing() {
+  const [interval, setInterval] = useState<BillingInterval>('month');
+  const [quantity, setQuantity] = useState(1);
+  const [loadingTier, setLoadingTier] = useState<MarketplaceTier | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<MarketplaceTier, string>>>({});
+
+  const discountActive = quantity >= 3;
+
+  const changeQuantity = (next: number) => {
+    setQuantity(Math.min(MAX_CHECKOUT_QUANTITY, Math.max(MIN_CHECKOUT_QUANTITY, Math.trunc(next))));
+  };
+
+  const subscribe = async (tier: MarketplaceTier) => {
+    setLoadingTier(tier);
+    setErrors((current) => ({ ...current, [tier]: undefined }));
+    trackEvent('marketplace_checkout_start', { tier, interval, quantity });
+    try {
+      const url = await startCheckout({ tier, interval, quantity });
+      window.location.assign(url);
+    } catch (err: unknown) {
+      setErrors((current) => ({
+        ...current,
+        [tier]: err instanceof Error ? err.message : 'Checkout could not be started.',
+      }));
+      setLoadingTier(null);
+    }
+  };
+
   return (
     <section
       id="pricing"
       aria-labelledby="marketplace-pricing-heading"
-      className="border-t border-border bg-background "
+      className="border-t border-border bg-background scroll-mt-24"
     >
       <div className="container mx-auto px-6 md:px-12 py-10 space-y-8 min-w-0">
         <div className="max-w-3xl">
@@ -118,34 +147,114 @@ export default function MarketplacePricing() {
           </p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          {TIERS.map((tier) => (
-            <Card
-              key={tier.id}
-              className={cn(
-                'rounded-none flex flex-col border shadow-none bg-card/60 min-w-0',
-                tier.popular ? 'border-primary bg-card ring-1 ring-primary/40' : 'border-border',
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Billing</p>
+            <div className="inline-flex border border-border" role="group" aria-label="Billing interval">
+              <button
+                type="button"
+                aria-pressed={interval === 'month'}
+                onClick={() => setInterval('month')}
+                className={cn(
+                  'px-4 py-2 font-mono text-xs uppercase tracking-widest',
+                  interval === 'month' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                aria-pressed={interval === 'year'}
+                onClick={() => setInterval('year')}
+                className={cn(
+                  'px-4 py-2 font-mono text-xs uppercase tracking-widest',
+                  interval === 'year' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                Annual
+              </button>
+            </div>
+            {interval === 'year' && (
+              <p className="font-mono text-xs text-primary">Save 2 months + setup waived</p>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Agents</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Decrease agent quantity"
+                disabled={quantity <= MIN_CHECKOUT_QUANTITY}
+                onClick={() => changeQuantity(quantity - 1)}
+              >
+                <Minus className="w-4 h-4" />
+              </Button>
+              <label className="sr-only" htmlFor="marketplace-agent-quantity">
+                Number of agents
+              </label>
+              <input
+                id="marketplace-agent-quantity"
+                type="number"
+                min={MIN_CHECKOUT_QUANTITY}
+                max={MAX_CHECKOUT_QUANTITY}
+                value={quantity}
+                onChange={(event) => changeQuantity(Number(event.target.value) || MIN_CHECKOUT_QUANTITY)}
+                className="h-10 w-16 border border-border bg-card text-center font-mono"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Increase agent quantity"
+                disabled={quantity >= MAX_CHECKOUT_QUANTITY}
+                onClick={() => changeQuantity(quantity + 1)}
+              >
+                <Plus className="w-4 h-4" />
+              </Button>
+              {discountActive && (
+                <span className="font-mono text-[11px] uppercase tracking-widest bg-primary text-primary-foreground px-2.5 py-1">
+                  10% multi-agent discount
+                </span>
               )}
-            >
-              <CardHeader className="space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <CardTitle className="text-xl font-bold">{tier.name}</CardTitle>
-                  {tier.popular && (
-                    <span className="font-mono text-[11px] uppercase tracking-widest bg-primary text-primary-foreground px-2.5 py-1">
-                      Most popular
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="text-3xl md:text-4xl font-bold tracking-tight">{tier.price}</span>
-                    <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                      {tier.cadence}
-                    </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          {TIERS.map((tier) => {
+            const estimate = estimateCheckoutTotal(tier.id, interval, quantity);
+            const setupApplies = setupFeeApplies(tier.id, interval);
+            return (
+              <Card key={tier.id} className={cn('rounded-none flex flex-col border shadow-none bg-card/60 min-w-0', tier.popular ? 'border-primary bg-card ring-1 ring-primary/40' : 'border-border')}>
+                <CardHeader className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <CardTitle className="text-xl font-bold">{tier.name}</CardTitle>
+                    {tier.popular && <span className="font-mono text-[11px] uppercase tracking-widest bg-primary text-primary-foreground px-2.5 py-1">Most popular</span>}
                   </div>
-                  <p className="font-mono text-xs text-primary mt-1.5">({tier.annual})</p>
-                </div>
-              </CardHeader>
+                  <div>
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="text-3xl md:text-4xl font-bold tracking-tight">{formatCad(estimate.perAgent)}</span>
+                      <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                        per agent / {interval === 'year' ? 'year' : 'month'}
+                      </span>
+                    </div>
+                    <p aria-live="polite" className="font-mono text-xs text-primary mt-1.5">
+                      {quantity} agent{quantity === 1 ? '' : 's'} · estimated {formatCad(estimate.total)}
+                      {interval === 'year' ? ' / year' : ' due today'}
+                    </p>
+                    {estimate.discount > 0 && (
+                      <p className="font-mono text-xs text-muted-foreground mt-1">
+                        Includes 10% off ({formatCad(estimate.discount)})
+                      </p>
+                    )}
+                    <p className="font-mono text-xs text-muted-foreground mt-1">
+                      {setupApplies ? 'CA$250 one-time setup fee applies' : 'No setup fee'}
+                    </p>
+                  </div>
+                </CardHeader>
               <CardContent className="flex-1">
                 <ul className="space-y-3 mb-5">
                   {tier.features.map((feature) => (
@@ -155,28 +264,33 @@ export default function MarketplacePricing() {
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-muted-foreground">
-                  {tier.id === 'starter'
-                    ? 'No setup fee if no configuration is needed.'
-                    : 'CA$250 setup, waived on annual plans.'}
-                </p>
                 <details className="mt-3 text-sm text-muted-foreground">
                   <summary className="text-sky-300">Plan details</summary>
                   <p className="mt-2">{tier.description}</p>
                 </details>
-              </CardContent>
-              <CardFooter>
-                <Button className="w-full" variant={tier.popular ? 'default' : 'outline'} asChild>
+                  {errors[tier.id] && <p role="alert" className="text-sm text-red-300">{errors[tier.id]}</p>}
+                </CardContent>
+                <CardFooter className="flex flex-col items-stretch gap-3">
+                  <Button
+                    className="w-full"
+                    variant={tier.popular ? 'default' : 'outline'}
+                    disabled={loadingTier !== null}
+                    onClick={() => subscribe(tier.id)}
+                  >
+                    {loadingTier === tier.id ? 'Redirecting…' : 'Subscribe now'}
+                    {loadingTier !== tier.id && <ArrowRight className="w-4 h-4 ml-2" />}
+                  </Button>
                   <a
                     href={mailtoHref(`Marketplace agent inquiry: ${tier.name}`)}
                     onClick={() => trackEvent('marketplace_pricing_inquiry', { tier: tier.id })}
+                    className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground hover:text-primary py-2"
                   >
-                    Ask about {tier.name} <ArrowRight className="w-4 h-4 ml-2" />
+                    Ask about this agent
                   </a>
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+                </CardFooter>
+              </Card>
+            );
+          })}
         </div>
 
         <div className="space-y-3">
