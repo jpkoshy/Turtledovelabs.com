@@ -72,6 +72,14 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    proxy: {
+      '/api': {
+        target:
+          process.env.API_PROXY_TARGET ||
+          `http://127.0.0.1:${process.env.API_PORT || '8080'}`,
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port,
