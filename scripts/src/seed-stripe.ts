@@ -35,7 +35,7 @@ for (const [tier, monthly] of Object.entries({ starter: 69, standard: 149, plus:
   }
 }
 const id = "tdl_multi_agent_v1";
-await stripe.coupons.retrieve(id).catch(async (err) => {
+await stripe.coupons.retrieve(id, { expand: ["applies_to"] }).catch(async (err) => {
   if (err.statusCode !== 404) throw err;
   return stripe.coupons.create({
     id,

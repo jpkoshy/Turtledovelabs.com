@@ -2,6 +2,9 @@ import { z } from "zod";
 import type Stripe from "stripe";
 import {
   CatalogError,
+  CouponProvisionError,
+  MULTI_AGENT_COUPON_ID,
+  PLAN_TIERS,
   monthlyCents,
   setupCents,
   priceFor,
@@ -91,36 +94,120 @@ export function buildCheckoutSessionParams(
   return params;
 }
 
+function productId(price: Stripe.Price): string {
+  return typeof price.product === "string" ? price.product : price.product.id;
+}
+
+function stripeStatus(err: unknown): number | undefined {
+  return err && typeof err === "object" && "statusCode" in err
+    ? (err as { statusCode?: number }).statusCode
+    : undefined;
+}
+
+function isPermissionFailure(err: unknown): boolean {
+  const status = stripeStatus(err);
+  return status === 401 || status === 403;
+}
+
+async function retrieveMultiAgentCoupon(stripe: Stripe): Promise<Stripe.Coupon> {
+  // applies_to is omitted unless expanded; without it the product restriction check cannot run.
+  return stripe.coupons.retrieve(MULTI_AGENT_COUPON_ID, { expand: ["applies_to"] });
+}
+
+export async function ensureMultiAgentCoupon(stripe: Stripe, planProductIds: string[]): Promise<Stripe.Coupon> {
+  try {
+    return await retrieveMultiAgentCoupon(stripe);
+  } catch (err) {
+    if (isPermissionFailure(err)) {
+      throw new CouponProvisionError(
+        "The Stripe key cannot read the multi-agent coupon. Grant coupon read permission.",
+      );
+    }
+    if (stripeStatus(err) !== 404) throw err;
+  }
+
+  let createError: unknown;
+  try {
+    await stripe.coupons.create(
+      {
+        id: MULTI_AGENT_COUPON_ID,
+        name: "Multi-agent savings",
+        duration: "forever",
+        percent_off: 10,
+        applies_to: { products: planProductIds },
+      },
+      { idempotencyKey: `${MULTI_AGENT_COUPON_ID}_create` },
+    );
+  } catch (err) {
+    if (isPermissionFailure(err)) {
+      throw new CouponProvisionError(
+        "The Stripe key cannot create the multi-agent coupon. Grant coupon write permission, or create tdl_multi_agent_v1 in Stripe restricted to the three plan products.",
+      );
+    }
+    createError = err;
+  }
+
+  try {
+    return await retrieveMultiAgentCoupon(stripe);
+  } catch (err) {
+    if (isPermissionFailure(err)) {
+      throw new CouponProvisionError(
+        "The Stripe key cannot read the multi-agent coupon. Grant coupon read permission.",
+      );
+    }
+    throw createError ?? err;
+  }
+}
+
+function assertSafeMultiAgentCoupon(
+  coupon: Stripe.Coupon,
+  production: boolean,
+  planProductId: string,
+  setupProductId?: string,
+): void {
+  const products = coupon.applies_to?.products;
+  if (
+    !coupon.valid ||
+    coupon.livemode !== production ||
+    coupon.duration !== "forever" ||
+    coupon.percent_off !== 10 ||
+    !products?.includes(planProductId) ||
+    (setupProductId !== undefined && products.includes(setupProductId))
+  ) {
+    throw new CatalogError("Invalid multi-agent coupon");
+  }
+}
+
 export async function resolveCheckoutPrices(request: CheckoutRequest, stripe: Stripe, production: boolean) {
   const setup = setupFeeApplied(request.tier, request.interval);
   const planKey = `tdl_${request.tier}_${request.interval}_v1`;
   const setupKey = "tdl_setup_v1";
-  const couponId = request.quantity >= 3 ? "tdl_multi_agent_v1" : undefined;
-  const [prices, coupon] = await Promise.all([
-    stripe.prices.list({
-      active: true,
-      currency: "cad",
-      expand: ["data.product"],
-      lookup_keys: setup ? [planKey, setupKey] : [planKey],
-    }),
-    couponId ? stripe.coupons.retrieve(couponId) : undefined,
-  ]);
+  const couponNeeded = request.quantity >= 3;
+  const planKeys = couponNeeded
+    ? PLAN_TIERS.map((tier) => `tdl_${tier}_${request.interval}_v1`)
+    : [planKey];
+  const prices = await stripe.prices.list({
+    active: true,
+    currency: "cad",
+    expand: ["data.product"],
+    lookup_keys: setup ? [...planKeys, setupKey] : planKeys,
+  });
   const amount = monthlyCents[request.tier] * (request.interval === "year" ? 10 : 1);
   const plan = priceFor(prices.data, planKey, production, amount, request.interval);
   const fee = setup ? priceFor(prices.data, setupKey, production, setupCents) : undefined;
-  const productId = (price: Stripe.Price) =>
-    typeof price.product === "string" ? price.product : price.product.id;
-  if (
-    couponId &&
-    (!coupon?.valid ||
-      coupon.livemode !== production ||
-      coupon.duration !== "forever" ||
-      coupon.percent_off !== 10 ||
-      !coupon.applies_to?.products.includes(productId(plan)) ||
-      (fee && coupon.applies_to.products.includes(productId(fee))))
-  ) {
-    throw new CatalogError("Invalid multi-agent coupon");
+
+  let couponId: string | undefined;
+  if (couponNeeded) {
+    const planProductIds = PLAN_TIERS.map((tier) => {
+      const key = `tdl_${tier}_${request.interval}_v1`;
+      const cents = monthlyCents[tier] * (request.interval === "year" ? 10 : 1);
+      return productId(priceFor(prices.data, key, production, cents, request.interval));
+    });
+    const coupon = await ensureMultiAgentCoupon(stripe, planProductIds);
+    assertSafeMultiAgentCoupon(coupon, production, productId(plan), fee ? productId(fee) : undefined);
+    couponId = MULTI_AGENT_COUPON_ID;
   }
+
   return { priceId: plan.id, setupFeePriceId: fee?.id, couponId };
 }
 

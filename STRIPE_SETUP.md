@@ -13,7 +13,9 @@ Use the Stripe sandbox in development. The sandbox connector is only used in dev
 
 Set `STRIPE_SECRET_KEY` only in Publishing → Adjust settings → Production app secrets. Use the existing activated live account. Production never falls back to a connector or a sandbox key. No publishable key is needed for the hosted redirect. Enable the live customer portal and ensure the live account allows checkout session creation, expiration and retrieval, price/product and coupon reads, and billing portal session creation.
 
-Production does not auto-create webhooks. Checkout and billing read Stripe directly. Optional database synchronization needs a prepared Stripe sync schema and `STRIPE_WEBHOOK_SECRET` for the live endpoint; do not configure webhook delivery until these are ready. Confirm live prices and discounts in Stripe before publishing. A missing or invalid catalog blocks checkout rather than changing the quoted total.
+For 3–20 agents, checkout retrieves coupon `tdl_multi_agent_v1` with `expand: ["applies_to"]`. Stripe omits `applies_to` unless it is expanded, so an unexpanded retrieve cannot prove the coupon is limited to the plan products. If that coupon is missing, the API creates it idempotently as 10% off forever, restricted to the Starter, Standard and Plus products, and never to the one-time setup product. The live key therefore also needs coupon write permission the first time a 3+ checkout runs. If the key cannot read or create the coupon, checkout returns 503 and does not fall back to the undiscounted price. After the coupon exists, later checkouts only need coupon read permission.
+
+Production does not auto-create webhooks. Checkout and billing read Stripe directly. Optional database synchronization needs a prepared Stripe sync schema and `STRIPE_WEBHOOK_SECRET` for the live endpoint; do not configure webhook delivery until these are ready. A missing or invalid catalog blocks checkout rather than changing the quoted total. The quoted 3+ total is 10% off the recurring plan only; the CA$250 setup fee stays undiscounted.
 
 ## Catalog and release checks
 
@@ -25,4 +27,4 @@ Production does not auto-create webhooks. Checkout and billing read Stripe direc
 
 Price lookup keys: `tdl_{starter,standard,plus}_{month,year}_v1`. One-time CAD 250 `tdl_setup_v1` applies once for monthly Standard and Plus. Coupon `tdl_multi_agent_v1` gives 10% off the recurring products forever for 3–20 agents, excluding setup. Stripe Tax is off. Review tax obligations before live billing.
 
-Before any separately approved release, confirm the live catalog, lookup keys and restricted coupon, portal configuration and public HTTPS webhook delivery. Set `APP_BASE_URL` only to the trusted site origin if overriding the Replit domain. Use separate development and production databases. Do not use the sandbox seed on a live account.
+Before any separately approved release, confirm the live catalog, lookup keys, portal configuration and public HTTPS webhook delivery. The restricted coupon can be created by the first successful 3+ checkout if it is still missing, provided the live key can write coupons. Set `APP_BASE_URL` only to the trusted site origin if overriding the Replit domain. Use separate development and production databases. Do not use the sandbox seed on a live account.

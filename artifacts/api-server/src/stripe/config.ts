@@ -9,6 +9,13 @@ export class CatalogError extends Error {
   override name = "CatalogError";
 }
 
+export class CouponProvisionError extends Error {
+  override name = "CouponProvisionError";
+}
+
+export const MULTI_AGENT_COUPON_ID = "tdl_multi_agent_v1";
+export const PLAN_TIERS = ["starter", "standard", "plus"] as const;
+
 export function priceFor(
   prices: Stripe.Price[],
   lookup: string,

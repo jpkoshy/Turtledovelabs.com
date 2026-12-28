@@ -13,7 +13,7 @@ import {
   buildCheckoutSessionParams,
   summarizeCheckoutSession,
 } from "../stripe/checkout";
-import { CatalogError } from "../stripe/config";
+import { CatalogError, CouponProvisionError } from "../stripe/config";
 import { reconcileCheckout } from "../stripe/client";
 const router: IRouter = Router();
 router.use("/stripe", cookieParser(), (_req, res, next) => {
@@ -79,6 +79,13 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
       req.log.error({ reason: e.message }, "Stripe catalog unavailable");
       res.status(503).json({
         error: "We couldn’t verify the quoted price. Please contact us before subscribing.",
+      });
+      return;
+    }
+    if (e instanceof CouponProvisionError) {
+      req.log.error({ stage, reason: e.message }, "Stripe multi-agent coupon unavailable");
+      res.status(503).json({
+        error: "The 3+ agent discount could not be applied. Please contact us before subscribing.",
       });
       return;
     }
