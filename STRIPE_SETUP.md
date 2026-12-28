@@ -1,6 +1,6 @@
 # Marketplace billing on Replit
 
-Use the Stripe sandbox in development. Credentials are supplied by the connected Stripe account, not Vite or a source file. Checkout reads and validates prices and discounts directly from Stripe. PostgreSQL is required for webhook synchronization, not for checkout, confirmation or the billing portal. Replit routes `/api` to Express directly; Vite and the website Node server do not proxy requests. Open the preview in a separate tab for the external checkout redirect.
+Use the Stripe sandbox in development. The sandbox connector is only used in development. Never put secret keys in Vite or source files. Checkout reads and validates prices and discounts directly from Stripe. PostgreSQL is required for webhook synchronization, not for checkout, confirmation or the billing portal. Replit routes `/api` to Express directly; Vite and the website Node server do not proxy requests. Open the preview in a separate tab for the external checkout redirect.
 
 ## Development
 
@@ -8,6 +8,12 @@ Use the Stripe sandbox in development. Credentials are supplied by the connected
 2. Run `pnpm --filter @workspace/scripts exec tsx src/seed-stripe.ts` once per new sandbox. It refuses live mode. It sets up CAD prices, the restricted coupon and a billing portal configuration if none exists.
 3. Start the API and website workflows. With a database, startup runs Stripe sync migrations, configures the managed `/api/stripe/webhook` and syncs prices and account data. The webhook must be reachable by Stripe; a private preview may restrict incoming deliveries. Check delivery status before relying on webhook-driven updates.
 4. Run `pnpm test` and `pnpm run typecheck`. At `/marketplace#pricing` check monthly and annual prices. Test only with Stripe sandbox cards. The success page and portal require the original browser cookie within 24 hours. Starting another checkout replaces that cookie. No app user account is created. Subscription fulfillment is by manual follow-up, not automatic provisioning.
+
+## Direct production Stripe account
+
+Set `STRIPE_SECRET_KEY` only in Publishing → Adjust settings → Production app secrets. Use the existing activated live account. Production never falls back to a connector or a sandbox key. No publishable key is needed for the hosted redirect. Enable the live customer portal and ensure the live account allows checkout session creation, expiration and retrieval, price/product and coupon reads, and billing portal session creation.
+
+Production does not auto-create webhooks. Checkout and billing read Stripe directly. Optional database synchronization needs a prepared Stripe sync schema and `STRIPE_WEBHOOK_SECRET` for the live endpoint; do not configure webhook delivery until these are ready. Confirm live prices and discounts in Stripe before publishing. A missing or invalid catalog blocks checkout rather than changing the quoted total.
 
 ## Catalog and release checks
 

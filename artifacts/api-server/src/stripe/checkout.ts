@@ -100,6 +100,7 @@ export async function resolveCheckoutPrices(request: CheckoutRequest, stripe: St
     stripe.prices.list({
       active: true,
       currency: "cad",
+      expand: ["data.product"],
       lookup_keys: setup ? [planKey, setupKey] : [planKey],
     }),
     couponId ? stripe.coupons.retrieve(couponId) : undefined,

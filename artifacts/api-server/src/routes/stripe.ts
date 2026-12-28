@@ -26,13 +26,13 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Invalid checkout request." });
     return;
   }
-  if (!process.env.REPLIT_CONNECTORS_HOSTNAME) {
+  const production = process.env.REPLIT_DEPLOYMENT === "1";
+  if (production ? !process.env.STRIPE_SECRET_KEY : !process.env.REPLIT_CONNECTORS_HOSTNAME) {
     res.status(503).json({ error: "Stripe checkout is not configured yet." });
     return;
   }
   try {
     const stripe = await getUncachableStripeClient();
-    const production = process.env.REPLIT_DEPLOYMENT === "1";
     const params = buildCheckoutSessionParams({
       request: input.data,
       baseUrl: resolveBaseUrl(),
@@ -83,7 +83,10 @@ async function withSession(req: Request, res: Response, id: string, portal: bool
   try {
     const stripe = await getUncachableStripeClient();
     const session = await stripe.checkout.sessions.retrieve(id);
-    if (session.client_reference_id !== digest(token)) {
+    if (
+      session.livemode !== (process.env.REPLIT_DEPLOYMENT === "1") ||
+      session.client_reference_id !== digest(token)
+    ) {
       res.status(403).json({ error: "Use the browser that started checkout." });
       return;
     }
@@ -98,7 +101,10 @@ async function withSession(req: Request, res: Response, id: string, portal: bool
       return;
     }
     if (!portal) {
-      if (process.env.DATABASE_URL)
+      if (
+        process.env.DATABASE_URL &&
+        (process.env.REPLIT_DEPLOYMENT !== "1" || process.env.STRIPE_WEBHOOK_SECRET)
+      )
         await reconcileCheckout(session).catch(() => req.log.warn("Checkout sync deferred to webhook"));
       res.json(summarizeCheckoutSession(session));
       return;

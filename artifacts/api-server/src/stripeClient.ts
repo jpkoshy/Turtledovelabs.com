@@ -9,10 +9,15 @@ export function assertStripeMode(key: string, production: boolean): void {
 }
 
 /**
- * Fetches Stripe credentials from the Replit connection API.
+ * Published servers use only a direct live secret. Preview uses the sandbox connector.
  * Not cached -- tokens can rotate, so fetch fresh each time.
  */
 async function getStripeCredentials(): Promise<{ secretKey: string; webhookSecret?: string }> {
+  if (process.env.REPLIT_DEPLOYMENT === "1") {
+    const secretKey = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
+    assertStripeMode(secretKey, true);
+    return { secretKey, webhookSecret: process.env.STRIPE_WEBHOOK_SECRET?.trim() };
+  }
   const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
 
   if (!hostname) {
@@ -50,7 +55,7 @@ async function getStripeCredentials(): Promise<{ secretKey: string; webhookSecre
     );
   }
 
-  assertStripeMode(secretKey, process.env.REPLIT_DEPLOYMENT === "1");
+  assertStripeMode(secretKey, false);
   return {
     secretKey,
     webhookSecret: settings?.webhook_secret,
@@ -77,6 +82,9 @@ export async function getStripeSync(): Promise<StripeSync> {
   }
 
   const { secretKey, webhookSecret } = await getStripeCredentials();
+  if (process.env.REPLIT_DEPLOYMENT === "1" && !webhookSecret) {
+    throw Error("Live webhook signing secret required for Stripe sync");
+  }
   return new StripeSync({
     poolConfig: { connectionString: databaseUrl, idleTimeoutMillis: 1000 },
     stripeSecretKey: secretKey,

@@ -21,6 +21,10 @@ export function priceFor(
   if (
     matches.length !== 1 ||
     !price?.active ||
+    typeof price.product === "string" ||
+    price.product.deleted ||
+    !price.product.active ||
+    price.product.livemode !== production ||
     price.livemode !== production ||
     price.currency !== "cad" ||
     price.unit_amount !== cents ||

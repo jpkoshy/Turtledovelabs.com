@@ -11,7 +11,7 @@ const plan = {
   currency: "cad",
   id: "price_plan",
   lookup_key: "tdl_standard_month_v1",
-  product: "standard",
+  product: { id: "standard", active: true, livemode: true },
   unit_amount: 14900,
   billing_scheme: "per_unit",
   type: "recurring",
@@ -19,7 +19,7 @@ const plan = {
 };
 const fee = {
   ...plan,
-  product: "setup",
+  product: { id: "setup", active: true, livemode: true },
   id: "price_fee",
   lookup_key: "tdl_setup_v1",
   unit_amount: 25000,
@@ -71,6 +71,7 @@ it("omits setup and discount for a single annual agent", async () => {
 it("rejects test prices, incorrect terms, missing fees and unsafe discounts in production", async () => {
   for (const catalog of [
     client([{ ...plan, livemode: false }, fee]),
+    client([{ ...plan, product: { ...plan.product, active: false } }, fee]),
     client([plan]),
     client([plan, plan, fee]),
     client([plan, { ...fee, unit_amount: 1 }]),

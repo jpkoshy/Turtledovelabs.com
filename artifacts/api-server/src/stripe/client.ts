@@ -14,6 +14,8 @@ export function initializeStripe() {
   return startup;
 }
 async function syncCatalog() {
+  // Never create managed webhooks or run connector migrations on a direct live account.
+  if (process.env.REPLIT_DEPLOYMENT === "1") return;
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl || !process.env.REPLIT_CONNECTORS_HOSTNAME) return;
   await runMigrations({ databaseUrl });
