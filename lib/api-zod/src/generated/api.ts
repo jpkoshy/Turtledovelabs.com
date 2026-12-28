@@ -32,7 +32,7 @@ export const SubmitContactBody = zod.object({
   name: zod.string().min(1).max(submitContactBodyNameMax),
   company: zod.string().max(submitContactBodyCompanyMax).optional(),
   role: zod.string().max(submitContactBodyRoleMax).optional(),
-  email: zod.string().email().max(submitContactBodyEmailMax),
+  email: zod.email().max(submitContactBodyEmailMax),
   message: zod.string().min(1).max(submitContactBodyMessageMax),
   website: zod.string().optional(),
 });
