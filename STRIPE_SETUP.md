@@ -1,12 +1,12 @@
 # Marketplace billing on Replit
 
-Use the Stripe sandbox in development. Credentials are supplied by the connected Stripe account, not Vite or a source file. The API reads synced prices in PostgreSQL. Replit routes `/api` to Express directly; Vite and the website Node server do not proxy requests. Open the preview in a separate tab for the external checkout redirect.
+Use the Stripe sandbox in development. Credentials are supplied by the connected Stripe account, not Vite or a source file. Checkout reads and validates prices and discounts directly from Stripe. PostgreSQL is required for webhook synchronization, not for checkout, confirmation or the billing portal. Replit routes `/api` to Express directly; Vite and the website Node server do not proxy requests. Open the preview in a separate tab for the external checkout redirect.
 
 ## Development
 
 1. Connect a sandbox Stripe account and provision development PostgreSQL. Run `pnpm install --frozen-lockfile`.
 2. Run `pnpm --filter @workspace/scripts exec tsx src/seed-stripe.ts` once per new sandbox. It refuses live mode. It sets up CAD prices, the restricted coupon and a billing portal configuration if none exists.
-3. Start the API and website workflows. Startup runs Stripe sync migrations, configures the managed `/api/stripe/webhook` and syncs prices and account data. The webhook must be reachable by Stripe; a private preview may restrict incoming deliveries. Check delivery status before relying on webhook-driven updates.
+3. Start the API and website workflows. With a database, startup runs Stripe sync migrations, configures the managed `/api/stripe/webhook` and syncs prices and account data. The webhook must be reachable by Stripe; a private preview may restrict incoming deliveries. Check delivery status before relying on webhook-driven updates.
 4. Run `pnpm test` and `pnpm run typecheck`. At `/marketplace#pricing` check monthly and annual prices. Test only with Stripe sandbox cards. The success page and portal require the original browser cookie within 24 hours. Starting another checkout replaces that cookie. No app user account is created. Subscription fulfillment is by manual follow-up, not automatic provisioning.
 
 ## Catalog and release checks

@@ -1,6 +1,13 @@
 import { z } from "zod";
 import type Stripe from "stripe";
-import { priceFor, type CheckoutInterval, type CheckoutTier } from "./config";
+import {
+  CatalogError,
+  monthlyCents,
+  setupCents,
+  priceFor,
+  type CheckoutInterval,
+  type CheckoutTier,
+} from "./config";
 
 export const checkoutRequestSchema = z.object({
   tier: z.enum(["starter", "standard", "plus"]),
@@ -84,13 +91,36 @@ export function buildCheckoutSessionParams(
   return params;
 }
 
-export async function resolveCheckoutPrices(request: CheckoutRequest) {
+export async function resolveCheckoutPrices(request: CheckoutRequest, stripe: Stripe, production: boolean) {
   const setup = setupFeeApplied(request.tier, request.interval);
-  return {
-    priceId: await priceFor(`tdl_${request.tier}_${request.interval}_v1`),
-    setupFeePriceId: setup ? await priceFor("tdl_setup_v1") : undefined,
-    couponId: request.quantity >= 3 ? "tdl_multi_agent_v1" : undefined,
-  };
+  const planKey = `tdl_${request.tier}_${request.interval}_v1`;
+  const setupKey = "tdl_setup_v1";
+  const couponId = request.quantity >= 3 ? "tdl_multi_agent_v1" : undefined;
+  const [prices, coupon] = await Promise.all([
+    stripe.prices.list({
+      active: true,
+      currency: "cad",
+      lookup_keys: setup ? [planKey, setupKey] : [planKey],
+    }),
+    couponId ? stripe.coupons.retrieve(couponId) : undefined,
+  ]);
+  const amount = monthlyCents[request.tier] * (request.interval === "year" ? 10 : 1);
+  const plan = priceFor(prices.data, planKey, production, amount, request.interval);
+  const fee = setup ? priceFor(prices.data, setupKey, production, setupCents) : undefined;
+  const productId = (price: Stripe.Price) =>
+    typeof price.product === "string" ? price.product : price.product.id;
+  if (
+    couponId &&
+    (!coupon?.valid ||
+      coupon.livemode !== production ||
+      coupon.duration !== "forever" ||
+      coupon.percent_off !== 10 ||
+      !coupon.applies_to?.products.includes(productId(plan)) ||
+      (fee && coupon.applies_to.products.includes(productId(fee))))
+  ) {
+    throw new CatalogError("Invalid multi-agent coupon");
+  }
+  return { priceId: plan.id, setupFeePriceId: fee?.id, couponId };
 }
 
 export function resolveBaseUrl(): string {
@@ -119,10 +149,9 @@ export function matchesQuote(
   session: Pick<Stripe.Checkout.Session, "amount_total" | "currency" | "livemode">,
   production: boolean,
 ) {
-  const monthlyCents = { starter: 6900, standard: 14900, plus: 24900 }[request.tier];
-  const subtotal = monthlyCents * request.quantity * (request.interval === "year" ? 10 : 1);
+  const subtotal = monthlyCents[request.tier] * request.quantity * (request.interval === "year" ? 10 : 1);
   const recurring = request.quantity >= 3 ? (subtotal * 9) / 10 : subtotal;
-  const setup = setupFeeApplied(request.tier, request.interval) ? 25000 : 0;
+  const setup = setupFeeApplied(request.tier, request.interval) ? setupCents : 0;
   return (
     session.livemode === production &&
     session.currency === "cad" &&

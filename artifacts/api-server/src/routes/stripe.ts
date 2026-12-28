@@ -12,7 +12,8 @@ import {
   buildCheckoutSessionParams,
   summarizeCheckoutSession,
 } from "../stripe/checkout";
-import { initializeStripe, reconcileCheckout } from "../stripe/client";
+import { CatalogError } from "../stripe/config";
+import { reconcileCheckout } from "../stripe/client";
 const router: IRouter = Router();
 router.use("/stripe", cookieParser(), (_req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -25,26 +26,29 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Invalid checkout request." });
     return;
   }
-  if (!process.env.DATABASE_URL || !process.env.REPLIT_CONNECTORS_HOSTNAME) {
+  if (!process.env.REPLIT_CONNECTORS_HOSTNAME) {
     res.status(503).json({ error: "Stripe checkout is not configured yet." });
     return;
   }
   try {
     const stripe = await getUncachableStripeClient();
-    await initializeStripe();
+    const production = process.env.REPLIT_DEPLOYMENT === "1";
     const params = buildCheckoutSessionParams({
       request: input.data,
       baseUrl: resolveBaseUrl(),
-      ...(await resolveCheckoutPrices(input.data)),
+      ...(await resolveCheckoutPrices(input.data, stripe, production)),
     });
     // Bind billing access to the browser that started checkout, not the URL alone.
     const token = randomBytes(32).toString("hex");
-    const session = await stripe.checkout.sessions.create({ ...params, client_reference_id: digest(token) });
-    if (!matchesQuote(input.data, session, process.env.REPLIT_DEPLOYMENT === "1")) {
+    const session = await stripe.checkout.sessions.create({
+      ...params,
+      client_reference_id: digest(token),
+    });
+    if (!matchesQuote(input.data, session, production)) {
       await stripe.checkout.sessions.expire(session.id);
-      res
-        .status(503)
-        .json({ error: "We couldn’t verify the quoted price. Please contact us before subscribing." });
+      res.status(503).json({
+        error: "We couldn’t verify the quoted price. Please contact us before subscribing.",
+      });
       return;
     }
     if (!session.url) throw Error("Missing checkout URL");
@@ -57,8 +61,17 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     });
     res.json({ url: session.url });
   } catch (e) {
+    if (e instanceof CatalogError) {
+      req.log.error({ reason: e.message }, "Stripe catalog unavailable");
+      res.status(503).json({
+        error: "We couldn’t verify the quoted price. Please contact us before subscribing.",
+      });
+      return;
+    }
     req.log.error({ reason: e instanceof Error ? e.name : "unknown" }, "Stripe checkout failed");
-    res.status(502).json({ error: "Unable to start Stripe Checkout. Please try again or contact us." });
+    res.status(502).json({
+      error: "Unable to start Stripe Checkout. Please try again or contact us.",
+    });
   }
 });
 async function withSession(req: Request, res: Response, id: string, portal: boolean) {
@@ -79,11 +92,14 @@ async function withSession(req: Request, res: Response, id: string, portal: bool
       session.payment_status === "unpaid" ||
       session.mode !== "subscription"
     ) {
-      res.status(409).json({ error: "Payment has not been confirmed. Refresh to check again." });
+      res.status(409).json({
+        error: "Payment has not been confirmed. Refresh to check again.",
+      });
       return;
     }
     if (!portal) {
-      await reconcileCheckout(session).catch(() => req.log.warn("Checkout sync deferred to webhook"));
+      if (process.env.DATABASE_URL)
+        await reconcileCheckout(session).catch(() => req.log.warn("Checkout sync deferred to webhook"));
       res.json(summarizeCheckoutSession(session));
       return;
     }
@@ -98,7 +114,9 @@ async function withSession(req: Request, res: Response, id: string, portal: bool
     });
     res.json({ url: billing.url });
   } catch {
-    res.status(502).json({ error: "Unable to load Stripe billing details. Please try again." });
+    res.status(502).json({
+      error: "Unable to load Stripe billing details. Please try again.",
+    });
   }
 }
 router.get("/stripe/checkout-session/:sessionId", async (req, res): Promise<void> => {

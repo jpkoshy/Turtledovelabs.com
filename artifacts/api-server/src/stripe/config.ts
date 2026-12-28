@@ -1,13 +1,39 @@
+import type Stripe from "stripe";
+
 export type CheckoutTier = "starter" | "standard" | "plus";
 export type CheckoutInterval = "month" | "year";
+export const monthlyCents = { starter: 6900, standard: 14900, plus: 24900 };
+export const setupCents = 25000;
 
-export async function priceFor(lookup: string) {
-  // Only checkout needs the price database; other API routes must boot without it.
-  const { pool } = await import("@workspace/db");
-  const { rows } = await pool.query(
-    `SELECT id FROM stripe.prices WHERE active AND currency='cad' AND lookup_key=$1`,
-    [lookup],
-  );
-  if (rows.length !== 1) throw new Error("Stripe price unavailable");
-  return rows[0].id as string;
+export class CatalogError extends Error {
+  override name = "CatalogError";
+}
+
+export function priceFor(
+  prices: Stripe.Price[],
+  lookup: string,
+  production: boolean,
+  cents: number,
+  interval?: CheckoutInterval,
+) {
+  const matches = prices.filter((p) => p.lookup_key === lookup);
+  const price = matches[0];
+  if (
+    matches.length !== 1 ||
+    !price?.active ||
+    price.livemode !== production ||
+    price.currency !== "cad" ||
+    price.unit_amount !== cents ||
+    price.billing_scheme !== "per_unit" ||
+    price.transform_quantity ||
+    (interval
+      ? price.type !== "recurring" ||
+        price.recurring?.interval !== interval ||
+        price.recurring.interval_count !== 1 ||
+        price.recurring.usage_type !== "licensed"
+      : price.type !== "one_time")
+  ) {
+    throw new CatalogError(`Missing or incorrect Stripe price: ${lookup}`);
+  }
+  return price;
 }
