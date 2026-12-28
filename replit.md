@@ -41,7 +41,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-- The contact form hands off to the visitor's email client (pre-filled mailto); there is no backend submission.
+- The contact modal posts to `/api/contact` with a direct mailto fallback. The connected Resend account sends from website@turtledovelabs.com after domain verification. An explicit `RESEND_API_KEY` overrides the connection; set `CONTACT_FROM_EMAIL` to a verified sender when using that override. `CONTACT_TO_EMAIL` overrides the team inbox.
 - Replit static hosting cannot set cache or security headers, compress responses, or return HTTP 404 for unknown paths. Keep production on `server.mjs`.
 - `trackEvent` calls Umami, but no Umami script is loaded in `index.html` yet, so events are currently dropped.
 - Add new routes to `public/sitemap.xml`.
@@ -49,3 +49,5 @@ _Populate as you build — explicit user instructions worth remembering across s
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+
+- Marketplace checkout uses the connected Stripe account and synced CAD prices. See `STRIPE_SETUP.md` for sandbox setup and checks.

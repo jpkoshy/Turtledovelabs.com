@@ -7,11 +7,14 @@ type OpenContact = (location: string) => void;
 const ContactContext = createContext<OpenContact>(() => {});
 
 export function ContactProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState(0);
   const [open, setOpen] = useState(false);
   const [location, setLocation] = useState('unknown');
 
   const openContact = useCallback<OpenContact>((loc) => {
     trackEvent('contact_form_opened', { location: loc });
+    // Start each new dialog with a fresh form, without resetting retries.
+    setSession((value) => value + 1);
     setLocation(loc);
     setOpen(true);
   }, []);
@@ -19,7 +22,7 @@ export function ContactProvider({ children }: { children: ReactNode }) {
   return (
     <ContactContext.Provider value={openContact}>
       {children}
-      <ContactModal open={open} onOpenChange={setOpen} location={location} />
+      <ContactModal key={session} open={open} onOpenChange={setOpen} location={location} />
     </ContactContext.Provider>
   );
 }

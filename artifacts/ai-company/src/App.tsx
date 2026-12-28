@@ -10,6 +10,7 @@ import Architecture from '@/pages/architecture';
 import About from '@/pages/about';
 import Industries from '@/pages/industries';
 import Marketplace from '@/pages/marketplace';
+import CheckoutSuccess from '@/pages/checkout-success';
 import { ContactProvider } from '@/components/contact-provider';
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ function Router() {
         <Route path="/architecture" component={Architecture} />
         <Route path="/about" component={About} />
         <Route path="/industries" component={Industries} />
+        <Route path="/marketplace/checkout/success" component={CheckoutSuccess} />
         <Route path="/marketplace" component={Marketplace} />
         <Route component={NotFound} />
       </Switch>

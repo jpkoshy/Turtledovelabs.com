@@ -18,7 +18,7 @@ export default function StatBar({ label, value, display, muted }: StatBarProps) 
         {/* 5rem is reserved so the value still fits beside a 100% bar. */}
         <div
           aria-hidden="true"
-          className={cn('h-5 rounded-r', muted ? 'bg-muted-foreground/60' : 'bg-primary')}
+          className={cn('stat-fill h-5 rounded-r', muted ? 'bg-muted-foreground/60' : 'bg-primary')}
           style={{ width: `calc((100% - 5rem) * ${value / 100})` }}
         />
         <span className="text-2xl font-semibold leading-none">{display ?? `${value}%`}</span>
