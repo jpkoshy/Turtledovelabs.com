@@ -1,23 +1,36 @@
-import Stripe from "stripe";
-import { getStripeSecretKey } from "./config";
+import type Stripe from "stripe";
+import { runMigrations } from "stripe-replit-sync";
+import { getStripeSync } from "../stripeClient";
+import { resolveBaseUrl } from "./checkout";
+import { logger } from "../lib/logger";
 
-let cached: { key: string; client: Stripe } | null = null;
+let startup: Promise<void> | undefined;
+export function initializeStripe() {
+  if (!startup)
+    startup = syncCatalog().catch((err) => {
+      startup = undefined;
+      throw err;
+    });
+  return startup;
+}
+async function syncCatalog() {
+  // Never create managed webhooks or run connector migrations on a direct live account.
+  if (process.env.REPLIT_DEPLOYMENT === "1") return;
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl || !process.env.REPLIT_CONNECTORS_HOSTNAME) return;
+  await runMigrations({ databaseUrl });
+  const sync = await getStripeSync();
+  await sync.findOrCreateManagedWebhook(`${resolveBaseUrl()}/api/stripe/webhook`);
+  await sync.syncBackfill({ object: "price" });
+  logger.info("Stripe catalog sync complete");
+  void sync.syncBackfill({ object: "all" }).catch(() => logger.error("Stripe backfill failed"));
+}
 
-/** Instantiates a Stripe client for the current secret key. Never logs the key. */
-export function getStripeClient(): Stripe | null {
-  const secretKey = getStripeSecretKey();
-  if (!secretKey) return null;
-  if (!cached || cached.key !== secretKey) {
-    cached = {
-      key: secretKey,
-      client: new Stripe(secretKey, {
-        apiVersion: "2026-12-16.endive",
-        appInfo: {
-          name: "turtledovelabs.com",
-          url: "https://www.turtledovelabs.com",
-        },
-      }),
-    };
+// A verified return can arrive before Stripe delivers the corresponding event.
+export async function reconcileCheckout(session: Stripe.Checkout.Session) {
+  const sync = await getStripeSync();
+  for (const reference of [session.customer, session.subscription, session.id]) {
+    const id = typeof reference === "string" ? reference : reference?.id;
+    if (id) await sync.syncSingleEntity(id);
   }
-  return cached.client;
 }

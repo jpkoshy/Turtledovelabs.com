@@ -1,152 +1,174 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import { randomBytes, createHash } from "node:crypto";
+import cookieParser from "cookie-parser";
 import Stripe from "stripe";
-import { logger } from "../lib/logger";
-import { getStripeClient } from "../stripe/client";
+import { getUncachableStripeClient, StripeModeError } from "../stripeClient";
 import {
   checkoutRequestSchema,
   checkoutSessionIdSchema,
   portalRequestSchema,
+  matchesQuote,
   resolveBaseUrl,
   resolveCheckoutPrices,
   buildCheckoutSessionParams,
   summarizeCheckoutSession,
 } from "../stripe/checkout";
-import { isStripeSecretConfigured, missingCheckoutConfig } from "../stripe/config";
-
+import { CatalogError } from "../stripe/config";
+import { reconcileCheckout } from "../stripe/client";
 const router: IRouter = Router();
-
-function stripeUnavailable(res: Response, missing: string[]): void {
-  logger.warn({ missing }, "stripe checkout is not configured");
-  res.status(503).json({
-    error: "Stripe checkout is not configured yet.",
-    missing,
-  });
-}
-
-router.post("/stripe/checkout", async (req: Request, res: Response) => {
-  const parsed = checkoutRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({
-      error: "Invalid checkout request.",
-      details: parsed.error.flatten(),
-    });
+router.use("/stripe", cookieParser(), (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+const digest = (token: string) => createHash("sha256").update(token).digest("hex");
+router.post("/stripe/checkout", async (req, res): Promise<void> => {
+  const input = checkoutRequestSchema.safeParse(req.body);
+  if (!input.success) {
+    res.status(400).json({ error: "Invalid checkout request." });
     return;
   }
-
-  const request = parsed.data;
-  const prices = resolveCheckoutPrices(request);
-  const missing = missingCheckoutConfig(request.tier, request.interval, prices.setupFeeApplied);
-  if (missing.length > 0 || !prices.priceId) {
-    stripeUnavailable(res, missing);
+  const production = process.env.REPLIT_DEPLOYMENT === "1";
+  if (production ? !process.env.STRIPE_SECRET_KEY?.trim() : !process.env.REPLIT_CONNECTORS_HOSTNAME) {
+    req.log.error(
+      { stage: "credentials", reason: production ? "missing_live_secret" : "missing_connector" },
+      "Stripe checkout failed",
+    );
+    res.status(503).json({ error: "Stripe checkout is not configured yet." });
     return;
   }
-
-  const stripe = getStripeClient();
-  if (!stripe) {
-    stripeUnavailable(res, ["STRIPE_SECRET_KEY"]);
-    return;
-  }
-
+  let stage = "credentials";
   try {
+    const stripe = await getUncachableStripeClient();
+    stage = "return_url";
+    const baseUrl = resolveBaseUrl();
+    stage = "catalog";
+    const prices = await resolveCheckoutPrices(input.data, stripe, production);
+    stage = "session_parameters";
     const params = buildCheckoutSessionParams({
-      request,
-      baseUrl: resolveBaseUrl(req),
-      priceId: prices.priceId,
-      setupFeePriceId: prices.setupFeePriceId,
-      couponId: prices.couponId,
+      request: input.data,
+      baseUrl,
+      ...prices,
     });
-    const session = await stripe.checkout.sessions.create(params);
-    if (!session.url) {
-      logger.error({ sessionId: session.id }, "stripe checkout session missing url");
-      res.status(502).json({ error: "Stripe did not return a checkout URL." });
+    // Bind billing access to the browser that started checkout, not the URL alone.
+    const token = randomBytes(32).toString("hex");
+    stage = "session_create";
+    const session = await stripe.checkout.sessions.create({
+      ...params,
+      client_reference_id: digest(token),
+    });
+    stage = "session_verification";
+    if (!matchesQuote(input.data, session, production)) {
+      req.log.error({ stage, reason: "quote_mismatch" }, "Stripe checkout failed");
+      await stripe.checkout.sessions.expire(session.id);
+      res.status(503).json({
+        error: "We couldn’t verify the quoted price. Please contact us before subscribing.",
+      });
       return;
     }
-    logger.info(
+    if (!session.url) throw Error("Missing checkout URL");
+    res.cookie("tdl_checkout", token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: true,
+      path: "/api/stripe",
+      maxAge: 86400000,
+    });
+    res.json({ url: session.url });
+  } catch (e) {
+    if (e instanceof CatalogError) {
+      req.log.error({ reason: e.message }, "Stripe catalog unavailable");
+      res.status(503).json({
+        error: "We couldn’t verify the quoted price. Please contact us before subscribing.",
+      });
+      return;
+    }
+    // Stripe error messages and raw response bodies can contain keys or customer data.
+    const provider = e instanceof Stripe.errors.StripeError ? e : undefined;
+    const modeError = e instanceof StripeModeError;
+    req.log.error(
       {
-        sessionId: session.id,
-        tier: request.tier,
-        interval: request.interval,
-        quantity: request.quantity,
-        setupFeeApplied: prices.setupFeeApplied,
+        stage,
+        reason: modeError ? "wrong_key_type_or_mode" : (provider?.type ?? "unexpected_error"),
+        stripeStatus: provider?.statusCode,
+        stripeCode: provider?.code,
+        stripeParam: provider?.param,
       },
-      "stripe checkout session created",
+      "Stripe checkout failed",
     );
-    res.status(200).json({ url: session.url });
-  } catch (err) {
-    logger.error({ err }, "stripe checkout session create failed");
-    res.status(502).json({ error: "Unable to start Stripe Checkout." });
+    if (modeError || provider?.statusCode === 401 || provider?.statusCode === 403) {
+      res.status(503).json({ error: "Checkout is unavailable. Please contact us for help subscribing." });
+      return;
+    }
+    res.status(502).json({
+      error: "Unable to start Stripe Checkout. Please try again or contact us.",
+    });
   }
 });
-
-router.get("/stripe/checkout-session/:sessionId", async (req: Request, res: Response) => {
-  const parsed = checkoutSessionIdSchema.safeParse(req.params.sessionId);
-  if (!parsed.success) {
+async function withSession(req: Request, res: Response, id: string, portal: boolean) {
+  const token = req.cookies?.tdl_checkout;
+  if (typeof token !== "string" || !token) {
+    res.status(403).json({ error: "Use the browser that started checkout." });
+    return;
+  }
+  try {
+    const stripe = await getUncachableStripeClient();
+    const session = await stripe.checkout.sessions.retrieve(id);
+    if (
+      session.livemode !== (process.env.REPLIT_DEPLOYMENT === "1") ||
+      session.client_reference_id !== digest(token)
+    ) {
+      res.status(403).json({ error: "Use the browser that started checkout." });
+      return;
+    }
+    if (
+      session.status !== "complete" ||
+      session.payment_status === "unpaid" ||
+      session.mode !== "subscription"
+    ) {
+      res.status(409).json({
+        error: "Payment has not been confirmed. Refresh to check again.",
+      });
+      return;
+    }
+    if (!portal) {
+      if (
+        process.env.DATABASE_URL &&
+        (process.env.REPLIT_DEPLOYMENT !== "1" || process.env.STRIPE_WEBHOOK_SECRET)
+      )
+        await reconcileCheckout(session).catch(() => req.log.warn("Checkout sync deferred to webhook"));
+      res.json(summarizeCheckoutSession(session));
+      return;
+    }
+    const customer = typeof session.customer === "string" ? session.customer : session.customer?.id;
+    if (!customer) {
+      res.status(409).json({ error: "Billing is not available yet." });
+      return;
+    }
+    const billing = await stripe.billingPortal.sessions.create({
+      customer,
+      return_url: `${resolveBaseUrl()}/marketplace#pricing`,
+    });
+    res.json({ url: billing.url });
+  } catch {
+    res.status(502).json({
+      error: "Unable to load Stripe billing details. Please try again.",
+    });
+  }
+}
+router.get("/stripe/checkout-session/:sessionId", async (req, res): Promise<void> => {
+  const id = checkoutSessionIdSchema.safeParse(req.params.sessionId);
+  if (!id.success) {
     res.status(400).json({ error: "Invalid Checkout Session id." });
     return;
   }
-
-  if (!isStripeSecretConfigured()) {
-    stripeUnavailable(res, ["STRIPE_SECRET_KEY"]);
-    return;
-  }
-
-  const stripe = getStripeClient();
-  if (!stripe) {
-    stripeUnavailable(res, ["STRIPE_SECRET_KEY"]);
-    return;
-  }
-
-  try {
-    const session = await stripe.checkout.sessions.retrieve(parsed.data);
-    res.status(200).json(summarizeCheckoutSession(session));
-  } catch (err) {
-    logger.warn({ err, sessionId: parsed.data }, "stripe checkout session lookup failed");
-    if (err instanceof Stripe.errors.StripeInvalidRequestError && err.statusCode === 404) {
-      res.status(404).json({ error: "Checkout Session not found." });
-      return;
-    }
-    res.status(502).json({ error: "Unable to load this Checkout Session." });
-  }
+  await withSession(req, res, id.data, false);
 });
-
-router.post("/stripe/portal", async (req: Request, res: Response) => {
-  const parsed = portalRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({
-      error: "Invalid billing portal request.",
-      details: parsed.error.flatten(),
-    });
+router.post("/stripe/portal", async (req, res): Promise<void> => {
+  const input = portalRequestSchema.safeParse(req.body);
+  if (!input.success) {
+    res.status(400).json({ error: "Invalid billing portal request." });
     return;
   }
-
-  if (!isStripeSecretConfigured()) {
-    stripeUnavailable(res, ["STRIPE_SECRET_KEY"]);
-    return;
-  }
-
-  const stripe = getStripeClient();
-  if (!stripe) {
-    stripeUnavailable(res, ["STRIPE_SECRET_KEY"]);
-    return;
-  }
-
-  try {
-    const session = await stripe.checkout.sessions.retrieve(parsed.data.sessionId);
-    const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
-    if (!customerId) {
-      res.status(400).json({ error: "This Checkout Session has no Stripe customer yet." });
-      return;
-    }
-
-    const portal = await stripe.billingPortal.sessions.create({
-      customer: customerId,
-      return_url: `${resolveBaseUrl(req)}/marketplace`,
-    });
-    res.status(200).json({ url: portal.url });
-  } catch (err) {
-    logger.error({ err, sessionId: parsed.data.sessionId }, "stripe billing portal create failed");
-    res.status(502).json({ error: "Unable to open the billing portal." });
-  }
+  await withSession(req, res, input.data.sessionId, true);
 });
-
 export default router;

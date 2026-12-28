@@ -36,7 +36,7 @@ const charts = [
 
 export default function MarketContext() {
   return (
-    <section id="market" className="py-24 relative border-t border-border bg-background/50">
+    <section id="market" className="py-14 relative border-t border-border bg-background/50">
       <div className="container mx-auto px-6 md:px-12">
         <SectionHeading kicker="Market Context" title="Adoption is everywhere." accent="Results are not." />
         <div className="grid md:grid-cols-2 gap-6">

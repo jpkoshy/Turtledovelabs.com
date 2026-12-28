@@ -1,0 +1,1 @@
+- [API generation compatibility](api-generation.md) — keep Orval's Zod setting aligned with the validation package.

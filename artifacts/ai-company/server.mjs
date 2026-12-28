@@ -1,6 +1,5 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { createServer, request as httpRequest } from 'node:http';
-import { request as httpsRequest } from 'node:https';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBrotliCompress, createGzip } from 'node:zlib';
@@ -17,7 +16,7 @@ if (!PORT) {
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://cloud.umami.is https://checkout.stripe.com https://js.stripe.com https://*.js.stripe.com 'sha256-WFRMLsMGdvJeEZAYZrUympeBpc2cT0AELK1vPulFTTM='",
+  "script-src 'self' https://www.googletagmanager.com https://cloud.umami.is https://checkout.stripe.com https://js.stripe.com https://*.js.stripe.com 'sha256-nWatOGoAdzY9XR5nsmJCPIMIw8XUwZfOxQDj56B39/g='",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.stripe.com",
@@ -123,63 +122,9 @@ function htmlForRoute(routePath) {
   return path.join(publicDir, routePath.slice(1), 'index.html');
 }
 
-function apiProxyTarget() {
-  return process.env.API_PROXY_TARGET || `http://127.0.0.1:${process.env.API_PORT || '8080'}`;
-}
-
-function proxyApi(req, res) {
-  let target;
-  try {
-    target = new URL(req.url || '/', apiProxyTarget());
-  } catch {
-    res.writeHead(502, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ error: 'API proxy target is invalid.' }));
-    return;
-  }
-
-  const transport = target.protocol === 'https:' ? httpsRequest : httpRequest;
-  const headers = { ...req.headers, host: target.host };
-  const proxyReq = transport(
-    {
-      protocol: target.protocol,
-      hostname: target.hostname,
-      port: target.port || (target.protocol === 'https:' ? 443 : 80),
-      path: `${target.pathname}${target.search}`,
-      method: req.method,
-      headers,
-    },
-    (proxyRes) => {
-      res.writeHead(proxyRes.statusCode || 502, {
-        ...SECURITY_HEADERS,
-        ...proxyRes.headers,
-      });
-      proxyRes.pipe(res);
-    },
-  );
-
-  proxyReq.on('error', () => {
-    if (!res.headersSent) {
-      res.writeHead(503, {
-        ...SECURITY_HEADERS,
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-cache',
-      });
-    }
-    res.end(JSON.stringify({ error: 'API server is unavailable.' }));
-  });
-
-  req.pipe(proxyReq);
-}
-
 const server = createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   const method = req.method || 'GET';
-
-  if (urlPath === '/api' || urlPath.startsWith('/api/')) {
-    proxyApi(req, res);
-    return;
-  }
-
   if (method !== 'GET' && method !== 'HEAD') {
     res.writeHead(405, { ...SECURITY_HEADERS, Allow: 'GET, HEAD' });
     res.end();

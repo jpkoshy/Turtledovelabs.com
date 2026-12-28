@@ -4,30 +4,30 @@ import { cn } from '@/lib/utils';
 
 const columns = [
   {
-    title: 'Off-the-shelf AI chat',
+    title: 'Manual process',
     ours: false,
     rows: [
-      { icon: Globe, text: 'Trained on general data' },
-      { icon: CloudUpload, text: 'Data often goes to a third-party API' },
-      { icon: MessageSquare, text: 'Answers in a chat window' },
+      { icon: Globe, text: 'Rekey invoice details' },
+      { icon: CloudUpload, text: 'Look up purchase orders' },
+      { icon: MessageSquare, text: 'Email exceptions for review' },
     ],
   },
   {
-    title: 'Turtledove Labs',
+    title: 'With private AI',
     ours: true,
     rows: [
-      { icon: Target, text: 'Tuned to your records' },
-      { icon: ShieldCheck, text: 'Data stays in your environment' },
-      { icon: Workflow, text: 'Work moves forward, with human approval' },
+      { icon: Target, text: 'Extract invoice fields' },
+      { icon: ShieldCheck, text: 'Match records inside your system' },
+      { icon: Workflow, text: 'Flag exceptions for human approval' },
     ],
   },
 ];
 
 export default function Thesis() {
   return (
-    <section id="thesis" className="py-24 relative border-t border-border bg-background z-10">
+    <section id="thesis" className="py-14 relative border-t border-border bg-background z-10">
       <div className="container mx-auto px-6 md:px-12">
-        <SectionHeading kicker="Our Thesis" title="General AI is a commodity." accent="Specific AI is an unfair advantage." />
+        <SectionHeading kicker="Our thesis · Illustrative comparison" title="One invoice." accent="Two ways to process it." />
         <div className="grid md:grid-cols-2 gap-6">
           {columns.map((column) => (
             <div key={column.title} className={cn('border bg-card p-6 md:p-7', column.ours ? 'border-primary' : 'border-border')}>

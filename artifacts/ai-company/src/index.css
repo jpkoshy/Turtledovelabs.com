@@ -209,3 +209,21 @@
     z-index: -1;
   }
 }
+
+/* Workflow illustrations */
+html { scroll-padding-top: 5rem; }
+summary { cursor: pointer; }
+summary:hover { color: var(--color-primary); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes flow-highlight {
+    0%, 30%, 100% { filter: none; }
+    15% { color: white; filter: drop-shadow(0 0 8px #339eff); transform: scale(1.1); }
+  }
+  .flow-icon { animation: flow-highlight 4s ease-in-out 2; }
+  @keyframes flow-arrow { from { opacity: .35; } to { opacity: 1; color: #56b6ff; } }
+  .flow-track > li[aria-hidden] { animation: flow-arrow 1s ease-in-out 4 alternate; }
+  @supports (animation-timeline: view()) {
+    @keyframes grow-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .stat-fill { transform-origin: left; animation: grow-bar linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+  }
+}

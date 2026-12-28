@@ -69,6 +69,7 @@ describe("buildCheckoutSessionParams", () => {
     });
 
     assert.equal(params.mode, "subscription");
+    assert.equal(params.adaptive_pricing?.enabled, false);
     assert.deepEqual(params.line_items, [
       { price: "price_standard_monthly", quantity: 2 },
       { price: "price_setup", quantity: 1 },
@@ -76,7 +77,10 @@ describe("buildCheckoutSessionParams", () => {
     assert.equal(params.allow_promotion_codes, true);
     assert.equal(params.discounts, undefined);
     assert.equal(params.metadata?.setupFeeApplied, "true");
-    assert.equal(params.success_url, "https://www.turtledovelabs.com/marketplace/checkout/success?session_id={CHECKOUT_SESSION_ID}");
+    assert.equal(
+      params.success_url,
+      "https://www.turtledovelabs.com/marketplace/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+    );
     assert.equal(params.cancel_url, "https://www.turtledovelabs.com/marketplace#pricing");
     assert.equal("automatic_tax" in params, false);
     assert.equal("payment_method_types" in params, false);
@@ -114,5 +118,29 @@ describe("buildCheckoutSessionParams", () => {
     assert.deepEqual(params.discounts, [{ coupon: "coupon_multi" }]);
     assert.equal(params.allow_promotion_codes, undefined);
     assert.equal(params.line_items?.length, 2);
+  });
+});
+
+import { assertStripeMode } from "../stripeClient";
+import { matchesQuote } from "./checkout";
+
+describe("Stripe production safeguards", () => {
+  it("rejects sandbox credentials in production and live credentials in development", () => {
+    for (const kind of ["rk", "sk"]) {
+      assert.throws(() => assertStripeMode(`${kind}_test_example`, true));
+      assert.throws(() => assertStripeMode(`${kind}_live_example`, false));
+      assertStripeMode(`${kind}_live_example`, true);
+      assertStripeMode(`${kind}_test_example`, false);
+    }
+    assert.throws(() => assertStripeMode("unknown", true));
+  });
+  it("checks mode, currency, setup and discount before redirect", () => {
+    const order = { ...baseRequest, quantity: 3 };
+    const session = { amount_total: 65230, livemode: true, currency: "cad" };
+    assert.ok(matchesQuote(order, session, true));
+    assert.ok(!matchesQuote(order, session, false));
+    assert.ok(!matchesQuote(order, { ...session, currency: "usd" }, true));
+    assert.ok(!matchesQuote(order, { ...session, amount_total: 69700 }, true));
+    assert.ok(matchesQuote({ ...order, interval: "year" }, { ...session, amount_total: 402300 }, true));
   });
 });

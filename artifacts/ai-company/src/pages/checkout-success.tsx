@@ -34,6 +34,8 @@ export default function CheckoutSuccess() {
   const [portalLoading, setPortalLoading] = useState(false);
 
   useEffect(() => {
+    setSession(null);
+    setLoadError(null);
     if (!sessionId) {
       setLoadError('This confirmation link is missing a checkout session.');
       return;
@@ -66,7 +68,7 @@ export default function CheckoutSuccess() {
     setPortalLoading(true);
     setPortalError(null);
     try {
-      trackEvent('marketplace_billing_portal', { session: sessionId });
+      trackEvent('marketplace_billing_portal');
       const url = await openBillingPortal(sessionId);
       window.location.href = url;
     } catch (err: unknown) {
@@ -154,7 +156,7 @@ export default function CheckoutSuccess() {
               {portalError && <p className="text-sm text-destructive">{portalError}</p>}
 
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                <Button onClick={manageBilling} disabled={!sessionId || portalLoading || !!loadError}>
+                <Button onClick={manageBilling} disabled={!confirmed || !sessionId || portalLoading || !!loadError}>
                   {portalLoading ? 'Opening billing…' : 'Manage billing'}
                 </Button>
                 <Button variant="outline" asChild>

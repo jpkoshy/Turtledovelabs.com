@@ -1,3 +1,4 @@
+import { StripeSync } from "stripe-replit-sync";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { after, before, describe, it } from "node:test";
@@ -21,11 +22,7 @@ describe("stripe HTTP routes", () => {
   let baseUrl: string;
 
   before(async () => {
-    delete process.env.STRIPE_SECRET_KEY;
-    delete process.env.STRIPE_WEBHOOK_SECRET;
-    delete process.env.STRIPE_PRICE_STARTER_MONTHLY;
-    delete process.env.STRIPE_PRICE_STANDARD_MONTHLY;
-    delete process.env.STRIPE_PRICE_SETUP_FEE;
+    delete process.env.REPLIT_CONNECTORS_HOSTNAME;
     server = createServer(app);
     const port = await listen(server);
     baseUrl = `http://127.0.0.1:${port}`;
@@ -65,9 +62,33 @@ describe("stripe HTTP routes", () => {
     assert.equal(res.status, 400);
   });
 
+  it("requires the originating browser before returning billing details", async () => {
+    assert.equal((await fetch(`${baseUrl}/api/stripe/checkout-session/cs_test_example`)).status, 403);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/stripe/portal`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: "cs_test_example" }),
+        })
+      ).status,
+      403,
+    );
+  });
+  it("keeps contact validation and the health check available", async () => {
+    assert.equal((await fetch(`${baseUrl}/api/healthz`)).status, 200);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/contact`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        })
+      ).status,
+      400,
+    );
+  });
   it("returns 400 when the webhook signature is missing", async () => {
-    process.env.STRIPE_SECRET_KEY = "sk_test_routes";
-    process.env.STRIPE_WEBHOOK_SECRET = "whsec_routes";
     const res = await fetch(`${baseUrl}/api/stripe/webhook`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -76,14 +97,20 @@ describe("stripe HTTP routes", () => {
     const body = (await res.json()) as { error: string };
     assert.equal(res.status, 400);
     assert.match(body.error, /signature/i);
-    delete process.env.STRIPE_SECRET_KEY;
-    delete process.env.STRIPE_WEBHOOK_SECRET;
   });
 
   it("accepts a signed webhook payload and rejects a tampered one", async () => {
     const secret = "whsec_routes_signed";
-    process.env.STRIPE_SECRET_KEY = "sk_test_routes";
-    process.env.STRIPE_WEBHOOK_SECRET = secret;
+    const sync = new StripeSync({
+      stripeSecretKey: "sk_test_routes",
+      stripeWebhookSecret: secret,
+      poolConfig: {},
+    });
+    let calls = 0;
+    sync.processEvent = async () => {
+      calls++;
+    };
+    app.locals.getStripeSync = async () => sync;
     const payload = JSON.stringify({
       id: "evt_http_webhook",
       object: "event",
@@ -113,8 +140,7 @@ describe("stripe HTTP routes", () => {
       body: payload.replace("canceled", "active"),
     });
     assert.equal(bad.status, 400);
-
-    delete process.env.STRIPE_SECRET_KEY;
-    delete process.env.STRIPE_WEBHOOK_SECRET;
+    assert.equal(calls, 1);
+    delete app.locals.getStripeSync;
   });
 });

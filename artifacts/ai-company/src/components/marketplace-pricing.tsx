@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Minus, Plus } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,14 +17,10 @@ import {
   type MarketplaceTier,
 } from '@/lib/stripe-checkout';
 
-const TIERS: {
-  id: MarketplaceTier;
-  name: string;
-  popular: boolean;
-  description: string;
-}[] = [
+const TIERS: {id: MarketplaceTier; name:string; features:string[]; popular:boolean; description:string}[] = [
   {
     id: 'starter',
+    features: ['Drafts and summaries', 'One ready-made agent', 'Updates and email support'],
     name: 'Starter',
     popular: false,
     description:
@@ -32,6 +28,7 @@ const TIERS: {
   },
   {
     id: 'standard',
+    features: ['Everything in Starter', 'Documents and quotes', 'Custom templates and higher usage'],
     name: 'Standard',
     popular: true,
     description:
@@ -39,6 +36,7 @@ const TIERS: {
   },
   {
     id: 'plus',
+    features: ['Everything in Standard', 'After-hours calls and texts', 'Multi-step workflows'],
     name: 'Plus',
     popular: false,
     description:
@@ -47,18 +45,58 @@ const TIERS: {
 ];
 
 const STEPS = [
-  { number: '01', title: 'No-cost architecture review.', body: 'We look at your work, your systems and the job you want an agent to do. No cost, no commitment.' },
-  { number: '02', title: '30-day pilot.', body: 'Try one agent on one real use case, measured against what we agree at the start.' },
-  { number: '03', title: 'Subscribe.', body: "Keep the agent monthly or annually, and add more agents when you're ready." },
+  {
+    number: '01',
+    title: 'No-cost architecture review.',
+    body: 'We look at your work, your systems and the job you want an agent to do. No cost, no commitment.',
+  },
+  {
+    number: '02',
+    title: '30-day pilot.',
+    body: 'Try one agent on one real use case, measured against what we agree at the start.',
+  },
+  {
+    number: '03',
+    title: 'Subscribe.',
+    body: "Keep the agent monthly or annually, and add more agents when you're ready.",
+  },
 ];
 
 const FAQS = [
-  { id: 'pricing-set', question: 'How is marketplace pricing set?', answer: 'Each agent has a monthly price based on the work it does: Starter, Standard or Plus.' },
-  { id: 'setup-fee', question: 'Is there a setup fee?', answer: 'Some agents need setup for your templates, price lists or phone rules. Setup is CA$250 one-time and is waived on annual plans. Agents that need no configuration have no setup fee.' },
-  { id: 'usage-allowance', question: 'What happens if we use more than our monthly allowance?', answer: 'The agent pauses until your allowance resets, unless you choose to allow extra usage. You set a monthly limit, so there are no surprise bills.' },
-  { id: 'annual-payment', question: 'Can we pay annually?', answer: 'Yes. Annual plans cost the same as 10 monthly payments, and setup is waived.' },
-  { id: 'own-environment', question: 'Can we run an agent in our own environment?', answer: 'Yes, where the agent supports it. You can add private deployment to a subscription, or buy a private license once and pay annual maintenance.' },
-  { id: 'resell', question: 'Can IT consultants and MSPs resell agents to their clients?', answer: 'Yes, through our white-label partner pricing. Partners offer selected agents under their own brand and set their own client prices.' },
+  {
+    id: 'pricing-set',
+    question: 'How is marketplace pricing set?',
+    answer: 'Each agent has a monthly price based on the work it does: Starter, Standard or Plus.',
+  },
+  {
+    id: 'setup-fee',
+    question: 'Is there a setup fee?',
+    answer:
+      'Some agents need setup for your templates, price lists or phone rules. Setup is CA$250 one-time and is waived on annual plans. Agents that need no configuration have no setup fee.',
+  },
+  {
+    id: 'usage-allowance',
+    question: 'What happens if we use more than our monthly allowance?',
+    answer:
+      'The agent pauses until your allowance resets, unless you choose to allow extra usage. You set a monthly limit, so there are no surprise bills.',
+  },
+  {
+    id: 'annual-payment',
+    question: 'Can we pay annually?',
+    answer: 'Yes. Annual plans cost the same as 10 monthly payments, and setup is waived.',
+  },
+  {
+    id: 'own-environment',
+    question: 'Can we run an agent in our own environment?',
+    answer:
+      'Yes, where the agent supports it. You can add private deployment to a subscription, or buy a private license once and pay annual maintenance.',
+  },
+  {
+    id: 'resell',
+    question: 'Can IT consultants and MSPs resell agents to their clients?',
+    answer:
+      'Yes, through our white-label partner pricing. Partners offer selected agents under their own brand and set their own client prices.',
+  },
 ];
 
 export default function MarketplacePricing() {
@@ -70,7 +108,7 @@ export default function MarketplacePricing() {
   const discountActive = quantity >= 3;
 
   const changeQuantity = (next: number) => {
-    setQuantity(Math.min(MAX_CHECKOUT_QUANTITY, Math.max(MIN_CHECKOUT_QUANTITY, next)));
+    setQuantity(Math.min(MAX_CHECKOUT_QUANTITY, Math.max(MIN_CHECKOUT_QUANTITY, Math.trunc(next))));
   };
 
   const subscribe = async (tier: MarketplaceTier) => {
@@ -90,15 +128,22 @@ export default function MarketplacePricing() {
   };
 
   return (
-    <section id="pricing" aria-labelledby="marketplace-pricing-heading" className="border-t border-border bg-background scroll-mt-24">
-      <div className="container mx-auto px-6 md:px-12 py-20 space-y-16 min-w-0">
+    <section
+      id="pricing"
+      aria-labelledby="marketplace-pricing-heading"
+      className="border-t border-border bg-background scroll-mt-24"
+    >
+      <div className="container mx-auto px-6 md:px-12 py-10 space-y-8 min-w-0">
         <div className="max-w-3xl">
           <p className="font-mono text-primary text-xs uppercase tracking-widest mb-4">Marketplace pricing</p>
-          <h2 id="marketplace-pricing-heading" className="text-3xl md:text-5xl font-bold tracking-tight leading-[1.08] mb-6">
-            Clear monthly prices for ready-made AI agents.
+          <h2
+            id="marketplace-pricing-heading"
+            className="text-3xl md:text-5xl font-bold tracking-tight leading-[1.08] mb-6"
+          >
+            Choose your agent plan.
           </h2>
           <p className="text-muted-foreground text-base md:text-lg leading-relaxed">
-            Every agent in the Turtledove Labs marketplace has a monthly price, so you know what it costs before you start. Pick the agents that fit your work and add more when you need them. Not sure which agent fits? Start with a no-cost architecture review.
+            Per agent, in Canadian dollars before tax. Pay annually for the price of 10 months.
           </p>
         </div>
 
@@ -136,7 +181,7 @@ export default function MarketplacePricing() {
 
           <div className="space-y-3">
             <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Agents</p>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
                 variant="outline"
@@ -196,7 +241,7 @@ export default function MarketplacePricing() {
                         per agent / {interval === 'year' ? 'year' : 'month'}
                       </span>
                     </div>
-                    <p className="font-mono text-xs text-primary mt-1.5">
+                    <p aria-live="polite" className="font-mono text-xs text-primary mt-1.5">
                       {quantity} agent{quantity === 1 ? '' : 's'} · estimated {formatCad(estimate.total)}
                       {interval === 'year' ? ' / year' : ' due today'}
                     </p>
@@ -206,13 +251,24 @@ export default function MarketplacePricing() {
                       </p>
                     )}
                     <p className="font-mono text-xs text-muted-foreground mt-1">
-                      {setupApplies ? 'CA$250 one-time setup fee applies' : 'Setup fee waived'}
+                      {setupApplies ? 'CA$250 one-time setup fee applies' : 'No setup fee'}
                     </p>
                   </div>
                 </CardHeader>
-                <CardContent className="flex-1 space-y-3">
-                  <p className="text-sm text-muted-foreground leading-relaxed">{tier.description}</p>
-                  {errors[tier.id] && <p className="text-sm text-destructive">{errors[tier.id]}</p>}
+              <CardContent className="flex-1">
+                <ul className="space-y-3 mb-5">
+                  {tier.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <Check aria-hidden className="text-primary size-4 mt-1 shrink-0" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <details className="mt-3 text-sm text-muted-foreground">
+                  <summary className="text-sky-300">Plan details</summary>
+                  <p className="mt-2">{tier.description}</p>
+                </details>
+                  {errors[tier.id] && <p role="alert" className="text-sm text-red-300">{errors[tier.id]}</p>}
                 </CardContent>
                 <CardFooter className="flex flex-col items-stretch gap-3">
                   <Button
@@ -239,42 +295,59 @@ export default function MarketplacePricing() {
 
         <div className="space-y-3">
           <p className="font-mono text-xs text-muted-foreground leading-relaxed">
-            Prices are in Canadian dollars and exclude applicable taxes. Annual plans cost the same as 10 monthly payments. Each agent includes a monthly usage allowance; if you go over it, the agent pauses until the next month unless you choose to allow extra usage up to a limit you set.
+            Each agent includes a monthly usage allowance; if you go over it, the agent pauses until the next month
+            unless you choose to allow extra usage up to a limit you set.
           </p>
           <p className="border-l-2 border-primary bg-card/60 px-4 py-3 text-sm font-medium">
-            Using more than one agent? Take 10% off when you subscribe to three or more.
+            Save 10% on three or more agents.
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card className="rounded-none border-border bg-card/60 shadow-none min-w-0">
-            <CardHeader>
-              <CardTitle className="text-xl md:text-2xl font-bold leading-snug">Prefer to run your agents yourself?</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Marketplace agents can be deployed on-prem or in your private cloud, so your information stays in your environment. Private subscription: your agent price plus CA$99 per month, with a one-time private setup of CA$1,500. Private license: buy the agent once, from CA$4,900, with annual maintenance and updates at 20% of the license price. Air-gapped deployment is quoted during the architecture review.
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="rounded-none border-border bg-card/60 shadow-none flex flex-col min-w-0">
-            <CardHeader>
-              <CardTitle className="text-xl md:text-2xl font-bold leading-snug">IT consultants and MSPs: offer agents under your own brand.</CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Partners can offer selected marketplace agents to their own clients under their own name, for a partner fee of CA$199 per month plus CA$79 per client per month for a Standard documentation agent. You set the price you charge your clients.
-              </p>
-            </CardContent>
-            <CardFooter>
-              <Button variant="outline" className="h-auto whitespace-normal text-left" asChild>
-                <a href={mailtoHref('White-label partnership inquiry')} onClick={() => trackEvent('marketplace_pricing_inquiry', { tier: 'white_label_partner' })}>
-                  Talk about white-label partnership <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
-                </a>
-              </Button>
-            </CardFooter>
-          </Card>
-        </div>
+        <details className="border-y border-border py-5">
+          <summary className="text-xl font-semibold">Private deployment and white-label pricing</summary>
+          <div className="grid gap-6 md:grid-cols-2 mt-6">
+            <Card className="rounded-none border-border bg-card/60 shadow-none min-w-0">
+              <CardHeader>
+                <CardTitle className="text-xl md:text-2xl font-bold leading-snug">
+                  Prefer to run your agents yourself?
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Marketplace agents can be deployed on-prem or in your private cloud, so your information stays in
+                  your environment. Private subscription: your agent price plus CA$99 per month, with a one-time
+                  private setup of CA$1,500. Private license: buy the agent once, from CA$4,900, with annual
+                  maintenance and updates at 20% of the license price. Air-gapped deployment is quoted during the
+                  architecture review.
+                </p>
+              </CardContent>
+            </Card>
+            <Card className="rounded-none border-border bg-card/60 shadow-none flex flex-col min-w-0">
+              <CardHeader>
+                <CardTitle className="text-xl md:text-2xl font-bold leading-snug">
+                  IT consultants and MSPs: offer agents under your own brand.
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Partners can offer selected marketplace agents to their own clients under their own name, for a
+                  partner fee of CA$199 per month plus CA$79 per client per month for a Standard documentation
+                  agent. You set the price you charge your clients.
+                </p>
+              </CardContent>
+              <CardFooter>
+                <Button variant="outline" className="h-auto whitespace-normal text-left" asChild>
+                  <a
+                    href={mailtoHref('White-label partnership inquiry')}
+                    onClick={() => trackEvent('marketplace_pricing_inquiry', { tier: 'white_label_partner' })}
+                  >
+                    Talk about white-label partnership <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
+                  </a>
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
+        </details>
 
         <div>
           <h3 className="font-mono text-primary text-xs uppercase tracking-widest mb-6">How to start</h3>
@@ -291,17 +364,25 @@ export default function MarketplacePricing() {
 
         <div>
           <h3 className="font-mono text-primary text-xs uppercase tracking-widest mb-6">Pricing FAQ</h3>
-          <Accordion type="single" collapsible className="border border-border bg-card/40 px-6 divide-y divide-border">
+          <Accordion
+            type="single"
+            collapsible
+            className="border border-border bg-card/40 px-6 divide-y divide-border"
+          >
             {FAQS.map((item) => (
               <AccordionItem key={item.id} value={item.id} className="border-b-0">
-                <AccordionTrigger className="py-5 text-base font-semibold hover:no-underline hover:text-primary">{item.question}</AccordionTrigger>
-                <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-5">{item.answer}</AccordionContent>
+                <AccordionTrigger className="py-5 text-base font-semibold hover:no-underline hover:text-primary">
+                  {item.question}
+                </AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-5">
+                  {item.answer}
+                </AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
         </div>
 
-        <div className="border border-primary/40 bg-card/70 p-8 md:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div className="border border-primary/40 bg-card/70 p-5 md:p-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="max-w-2xl">
             <h3 className="text-2xl md:text-3xl font-bold tracking-tight mb-2">Not sure which agent fits?</h3>
             <p className="text-muted-foreground text-base leading-relaxed">
@@ -309,8 +390,11 @@ export default function MarketplacePricing() {
             </p>
           </div>
           <Button size="lg" className="shrink-0" asChild>
-            <a href={mailtoHref('Architecture Review')} onClick={() => trackEvent('marketplace_pricing_inquiry', { tier: 'architecture_review' })}>
-              Book an Architecture Review <ArrowRight className="w-4 h-4 ml-2" />
+            <a
+              href={mailtoHref('Architecture Review')}
+              onClick={() => trackEvent('marketplace_pricing_inquiry', { tier: 'architecture_review' })}
+            >
+              Book a review <ArrowRight className="w-4 h-4 ml-2" />
             </a>
           </Button>
         </div>

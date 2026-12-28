@@ -27,10 +27,7 @@ describe("constructStripeEvent", () => {
   });
 
   it("rejects a payload with an invalid signature", () => {
-    assert.throws(
-      () => constructStripeEvent(stripe, payload, "t=1,v1=deadbeef", secret),
-      /signature/i,
-    );
+    assert.throws(() => constructStripeEvent(stripe, payload, "t=1,v1=deadbeef", secret), /signature/i);
   });
 
   it("rejects a payload signed with a different secret", () => {
