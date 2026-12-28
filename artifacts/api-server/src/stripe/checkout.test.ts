@@ -120,3 +120,27 @@ describe("buildCheckoutSessionParams", () => {
     assert.equal(params.line_items?.length, 2);
   });
 });
+
+import { assertStripeMode } from "../stripeClient";
+import { matchesQuote } from "./checkout";
+
+describe("Stripe production safeguards", () => {
+  it("rejects sandbox credentials in production and live credentials in development", () => {
+    for (const kind of ["rk", "sk"]) {
+      assert.throws(() => assertStripeMode(`${kind}_test_example`, true));
+      assert.throws(() => assertStripeMode(`${kind}_live_example`, false));
+      assertStripeMode(`${kind}_live_example`, true);
+      assertStripeMode(`${kind}_test_example`, false);
+    }
+    assert.throws(() => assertStripeMode("unknown", true));
+  });
+  it("checks mode, currency, setup and discount before redirect", () => {
+    const order = { ...baseRequest, quantity: 3 };
+    const session = { amount_total: 65230, livemode: true, currency: "cad" };
+    assert.ok(matchesQuote(order, session, true));
+    assert.ok(!matchesQuote(order, session, false));
+    assert.ok(!matchesQuote(order, { ...session, currency: "usd" }, true));
+    assert.ok(!matchesQuote(order, { ...session, amount_total: 69700 }, true));
+    assert.ok(matchesQuote({ ...order, interval: "year" }, { ...session, amount_total: 402300 }, true));
+  });
+});

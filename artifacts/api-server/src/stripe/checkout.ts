@@ -96,9 +96,7 @@ export async function resolveCheckoutPrices(request: CheckoutRequest) {
 export function resolveBaseUrl(): string {
   const configured = process.env.APP_BASE_URL?.trim();
   const domain =
-    process.env.REPLIT_DEPLOYMENT === "1"
-      ? process.env.REPLIT_DOMAINS?.split(",")[0]
-      : process.env.REPLIT_DEV_DOMAIN;
+    process.env.REPLIT_DEPLOYMENT === "1" ? "www.turtledovelabs.com" : process.env.REPLIT_DEV_DOMAIN;
   if (!configured && !domain) throw Error("Missing application URL");
   return new URL(configured || `https://${domain}`).origin;
 }
@@ -113,4 +111,21 @@ export function summarizeCheckoutSession(session: Stripe.Checkout.Session) {
     currency: session.currency,
     metadata: session.metadata ?? {},
   };
+}
+
+// Do not hand off a session that differs from the quoted marketplace terms.
+export function matchesQuote(
+  request: CheckoutRequest,
+  session: Pick<Stripe.Checkout.Session, "amount_total" | "currency" | "livemode">,
+  production: boolean,
+) {
+  const monthlyCents = { starter: 6900, standard: 14900, plus: 24900 }[request.tier];
+  const subtotal = monthlyCents * request.quantity * (request.interval === "year" ? 10 : 1);
+  const recurring = request.quantity >= 3 ? (subtotal * 9) / 10 : subtotal;
+  const setup = setupFeeApplied(request.tier, request.interval) ? 25000 : 0;
+  return (
+    session.livemode === production &&
+    session.currency === "cad" &&
+    session.amount_total === recurring + setup
+  );
 }

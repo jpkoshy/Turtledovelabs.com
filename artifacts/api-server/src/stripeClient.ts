@@ -2,6 +2,12 @@ import Stripe from "stripe";
 import { StripeSync } from "stripe-replit-sync";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 
+export function assertStripeMode(key: string, production: boolean): void {
+  const prefix = production ? /^(sk|rk)_live_/ : /^(sk|rk)_test_/;
+  if (!prefix.test(key))
+    throw Error(production ? "Live Stripe account required" : "Sandbox Stripe account required");
+}
+
 /**
  * Fetches Stripe credentials from the Replit connection API.
  * Not cached -- tokens can rotate, so fetch fresh each time.
@@ -37,13 +43,6 @@ async function getStripeCredentials(): Promise<{ secretKey: string; webhookSecre
   const settings = data.items?.[0]?.settings;
 
   const secretKey = settings?.secret ?? settings?.secret_key;
-  if (
-    secretKey &&
-    process.env.REPLIT_DEPLOYMENT !== "1" &&
-    !secretKey.startsWith("sk_test_") &&
-    !secretKey.startsWith("rk_test_")
-  )
-    throw new Error("Sandbox Stripe account required");
   if (!secretKey) {
     throw new Error(
       "Stripe integration not connected or missing secret key. " +
@@ -51,6 +50,7 @@ async function getStripeCredentials(): Promise<{ secretKey: string; webhookSecre
     );
   }
 
+  assertStripeMode(secretKey, process.env.REPLIT_DEPLOYMENT === "1");
   return {
     secretKey,
     webhookSecret: settings?.webhook_secret,

@@ -6,6 +6,7 @@ import {
   checkoutRequestSchema,
   checkoutSessionIdSchema,
   portalRequestSchema,
+  matchesQuote,
   resolveBaseUrl,
   resolveCheckoutPrices,
   buildCheckoutSessionParams,
@@ -39,6 +40,13 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     // Bind billing access to the browser that started checkout, not the URL alone.
     const token = randomBytes(32).toString("hex");
     const session = await stripe.checkout.sessions.create({ ...params, client_reference_id: digest(token) });
+    if (!matchesQuote(input.data, session, process.env.REPLIT_DEPLOYMENT === "1")) {
+      await stripe.checkout.sessions.expire(session.id);
+      res
+        .status(503)
+        .json({ error: "We couldn’t verify the quoted price. Please contact us before subscribing." });
+      return;
+    }
     if (!session.url) throw Error("Missing checkout URL");
     res.cookie("tdl_checkout", token, {
       httpOnly: true,
