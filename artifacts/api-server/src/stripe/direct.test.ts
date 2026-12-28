@@ -73,11 +73,16 @@ it("uses the direct production account for checkout, confirmation and portal wit
   const addr = server.address();
   assert.ok(addr && typeof addr !== "string");
   const base = `http://127.0.0.1:${addr.port}/api/stripe`;
-  const checkout = await fetch(`${base}/checkout`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tier: "starter", interval: "month", quantity: 1 }),
-  });
+  const start = () =>
+    fetch(`${base}/checkout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tier: "starter", interval: "month", quantity: 1 }),
+    });
+  process.env.STRIPE_SECRET_KEY = "pk_live_fixture";
+  assert.equal((await start()).status, 503);
+  process.env.STRIPE_SECRET_KEY = "sk_live_fixture";
+  const checkout = await start();
   assert.equal(checkout.status, 200);
   assert.deepEqual(await checkout.json(), { url: session.url });
   const cookie = checkout.headers.get("set-cookie")!.split(";")[0]!;
@@ -92,4 +97,10 @@ it("uses the direct production account for checkout, confirmation and portal wit
   assert.deepEqual(await portal.json(), { url: "https://billing.stripe.com/fixture" });
   session.livemode = false;
   assert.equal((await confirm()).status, 403);
+  t.mock.method(sessions, "create", async () => {
+    throw new Stripe.errors.StripePermissionError({ message: "private-fixture", statusCode: 403 });
+  });
+  const denied = await start();
+  assert.equal(denied.status, 503);
+  assert.doesNotMatch(await denied.text(), /private-fixture/);
 });

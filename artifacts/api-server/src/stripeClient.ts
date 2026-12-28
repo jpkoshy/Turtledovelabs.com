@@ -2,10 +2,12 @@ import Stripe from "stripe";
 import { StripeSync } from "stripe-replit-sync";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 
+export class StripeModeError extends Error {}
+
 export function assertStripeMode(key: string, production: boolean): void {
   const prefix = production ? /^(sk|rk)_live_/ : /^(sk|rk)_test_/;
   if (!prefix.test(key))
-    throw Error(production ? "Live Stripe account required" : "Sandbox Stripe account required");
+    throw new StripeModeError(production ? "Live Stripe account required" : "Sandbox Stripe account required");
 }
 
 /**

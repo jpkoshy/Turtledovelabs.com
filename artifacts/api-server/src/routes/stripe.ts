@@ -1,7 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { randomBytes, createHash } from "node:crypto";
 import cookieParser from "cookie-parser";
-import { getUncachableStripeClient } from "../stripeClient";
+import Stripe from "stripe";
+import { getUncachableStripeClient, StripeModeError } from "../stripeClient";
 import {
   checkoutRequestSchema,
   checkoutSessionIdSchema,
@@ -27,24 +28,37 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     return;
   }
   const production = process.env.REPLIT_DEPLOYMENT === "1";
-  if (production ? !process.env.STRIPE_SECRET_KEY : !process.env.REPLIT_CONNECTORS_HOSTNAME) {
+  if (production ? !process.env.STRIPE_SECRET_KEY?.trim() : !process.env.REPLIT_CONNECTORS_HOSTNAME) {
+    req.log.error(
+      { stage: "credentials", reason: production ? "missing_live_secret" : "missing_connector" },
+      "Stripe checkout failed",
+    );
     res.status(503).json({ error: "Stripe checkout is not configured yet." });
     return;
   }
+  let stage = "credentials";
   try {
     const stripe = await getUncachableStripeClient();
+    stage = "return_url";
+    const baseUrl = resolveBaseUrl();
+    stage = "catalog";
+    const prices = await resolveCheckoutPrices(input.data, stripe, production);
+    stage = "session_parameters";
     const params = buildCheckoutSessionParams({
       request: input.data,
-      baseUrl: resolveBaseUrl(),
-      ...(await resolveCheckoutPrices(input.data, stripe, production)),
+      baseUrl,
+      ...prices,
     });
     // Bind billing access to the browser that started checkout, not the URL alone.
     const token = randomBytes(32).toString("hex");
+    stage = "session_create";
     const session = await stripe.checkout.sessions.create({
       ...params,
       client_reference_id: digest(token),
     });
+    stage = "session_verification";
     if (!matchesQuote(input.data, session, production)) {
+      req.log.error({ stage, reason: "quote_mismatch" }, "Stripe checkout failed");
       await stripe.checkout.sessions.expire(session.id);
       res.status(503).json({
         error: "We couldn’t verify the quoted price. Please contact us before subscribing.",
@@ -68,7 +82,23 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
       });
       return;
     }
-    req.log.error({ reason: e instanceof Error ? e.name : "unknown" }, "Stripe checkout failed");
+    // Stripe error messages and raw response bodies can contain keys or customer data.
+    const provider = e instanceof Stripe.errors.StripeError ? e : undefined;
+    const modeError = e instanceof StripeModeError;
+    req.log.error(
+      {
+        stage,
+        reason: modeError ? "wrong_key_type_or_mode" : (provider?.type ?? "unexpected_error"),
+        stripeStatus: provider?.statusCode,
+        stripeCode: provider?.code,
+        stripeParam: provider?.param,
+      },
+      "Stripe checkout failed",
+    );
+    if (modeError || provider?.statusCode === 401 || provider?.statusCode === 403) {
+      res.status(503).json({ error: "Checkout is unavailable. Please contact us for help subscribing." });
+      return;
+    }
     res.status(502).json({
       error: "Unable to start Stripe Checkout. Please try again or contact us.",
     });
