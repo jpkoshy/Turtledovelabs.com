@@ -25,7 +25,7 @@ router.post("/stripe/checkout", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Invalid checkout request." });
     return;
   }
-  if (!process.env.REPLIT_CONNECTORS_HOSTNAME) {
+  if (!process.env.DATABASE_URL || !process.env.REPLIT_CONNECTORS_HOSTNAME) {
     res.status(503).json({ error: "Stripe checkout is not configured yet." });
     return;
   }
