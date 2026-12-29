@@ -14,7 +14,7 @@ export const SITE_CONFIG = {
   /** Company X (Twitter) profile. */
   xUrl: '',
   /** Company YouTube channel. */
-  youtubeUrl: '',
+  youtubeUrl: 'https://www.youtube.com/@turtledovelabs',
   /** Company TikTok profile. */
   tiktokUrl: '',
 };
